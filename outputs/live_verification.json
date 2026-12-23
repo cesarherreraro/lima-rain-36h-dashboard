@@ -1,0 +1,11 @@
+{
+  "updated_utc": "2026-12-23T23:28:55Z",
+  "archive_rows": 448,
+  "obs_rows": 20,
+  "new_obs_added": 20,
+  "new_fc_added": 448,
+  "metrics": {
+    "n_verified_pairs": 0,
+    "note": "Acumulando pares pronóstico-observación; las primeras métricas aparecerán tras el próximo ciclo de 3 h."
+  }
+}

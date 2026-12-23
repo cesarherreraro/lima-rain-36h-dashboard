@@ -125,7 +125,15 @@ def main() -> None:
         p = f["properties"]
         puentes.append({"lon": round(c[0], 5), "lat": round(c[1], 5), "n": p.get("nombre", "Puente"), "rio": p.get("rio", ""), "v": p.get("NIVEL_VUL", "Media")})
 
+    ver_path = ROOT / "outputs" / "live_verification.json"
+    live_ver = json.loads(ver_path.read_text(encoding="utf-8")) if ver_path.exists() else {}
+
     payload = {
+        "model_version": fc.get("model_version", "v1.3-FCST"),
+        "ens_fused": bool(fc.get("ens_fused", False)),
+        "ens_members": int(fc.get("ens_members", 0) or 0),
+        "nowcast_boosted": fc.get("nowcast_boosted_quebradas", []),
+        "live_verification": live_ver,
         "horizon_h": horizon_h,
         "n_blocks": len(sample_blks),
         "window_start_utc": fc["forecast_window_start_utc"],
@@ -355,7 +363,7 @@ def main() -> None:
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white">Lima-Rain {horizon_h}h</h1>
-          <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.2 · SENAMHI · GOES-19 · H3</span>
+          <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.3 · Tweedie+Conformal · GOES-19 ΔTb/Δt · H3</span>
         </div>
         <p id="hdr-sub" class="text-xs text-[#93a4bd] mt-0.5 leading-snug"></p>
       </div>
@@ -466,13 +474,15 @@ def main() -> None:
       <div class="p-4 pt-3 border-t border-[#233047] space-y-5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs text-[#93a4bd] mr-1">Exportar datos:</span>
-          <button id="dl-v12" type="button" class="btn-action">↓ Pronóstico v1.2 (CSV)</button>
+          <button id="dl-v12" type="button" class="btn-action">↓ Pronóstico v1.3 (CSV)</button>
           <button id="dl-h3" type="button" class="btn-action">↓ 873 Hexágonos H3 (CSV)</button>
           <button id="dl-emas" type="button" class="btn-action">↓ EMAs en vivo (CSV)</button>
         </div>
 
+        <div id="anx-ver-strip" class="rounded-lg border border-[#233047] bg-[#0d1524] p-3 text-xs text-[#93a4bd]"></div>
+
         <div class="rounded-lg border border-[#233047] p-3.5 space-y-2.5">
-          <h3 class="kpi-label">Ranking v1.2-FCST (68 unidades · {horizon_h} h)</h3>
+          <h3 class="kpi-label">Ranking v1.3-FCST (68 unidades · {horizon_h} h)</h3>
           <div class="overflow-x-auto max-h-72 overflow-y-auto">
             <table class="w-full text-xs border-collapse tabular" id="anx-rank-table">
               <thead class="sticky top-0 bg-[#111a2b]">
@@ -509,7 +519,7 @@ def main() -> None:
               <table class="w-full text-xs border-collapse tabular" id="anx-g19-table">
                 <thead class="sticky top-0 bg-[#111a2b]">
                   <tr class="text-left text-[#93a4bd] border-b border-[#233047]">
-                    <th class="py-1.5 pr-2">Quebrada</th><th class="py-1.5 px-2 text-right">Tb mín °C</th><th class="py-1.5 pl-2 text-center">Estado</th>
+                    <th class="py-1.5 pr-2">Quebrada</th><th class="py-1.5 px-2 text-right">Tb mín °C</th><th class="py-1.5 px-2 text-right">ΔTb 30m</th><th class="py-1.5 pl-2 text-center">Estado</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -908,6 +918,18 @@ def main() -> None:
       if (bestQ) selectQuebrada(bestQ);
 
       // Populate Anexo tables
+      const ver = D.live_verification || {{}};
+      const ensTxt = D.ens_fused ? `Ensamble activo (${{D.ens_members}} miembros)` : 'Solo ML v1.3 (ensamble sin respuesta)';
+      const nArch = ver.archive_entries ?? 0;
+      const nObs = ver.obs_entries ?? 0;
+      const nPairs = ver.matched_pairs ?? 0;
+      const verEl = document.getElementById('anx-ver-strip');
+      if (verEl) {{
+        const metTxt = nPairs > 0
+          ? `MAE: ${{fmt(ver.mae_mm,2)}} mm · Brier(≥0.5): ${{fmt(ver.brier_05,3)}} · Cov90: ${{fmt((ver.cov90 ?? 0)*100,1)}}%`
+          : 'Acumulando pares pronóstico/observación en cada corrida automática (0 llamadas extra a SENAMHI).';
+        verEl.innerHTML = `<strong class="text-white">Verificación en vivo & estado v1.3:</strong> ${{ensTxt}} · Nowcast GOES-19 activo en ${{(D.nowcast_boosted || []).length}} quebradas · Archivo: ${{nArch}} corridas / ${{nObs}} obs EMA / ${{nPairs}} pares evaluados. <span class="block mt-1 text-[#cbd5e1]">${{metTxt}}</span>`;
+      }}
       const rankTB = document.querySelector('#anx-rank-table tbody');
       D.v12_rows.forEach(r => {{
         rankTB.innerHTML += `<tr class="border-b border-[#1c283d]"><td class="py-1.5 pr-2 font-medium">${{r.name}}</td><td class="py-1.5 px-2 text-[#93a4bd]">${{r.type}}</td><td class="py-1.5 px-2 text-center font-medium" style="color:${{alertCol(r.alert_v12)}}">${{r.alert_v12}}</td><td class="py-1.5 px-2 text-right">${{r.max_p_rain_05_pct}}%</td><td class="py-1.5 px-2 text-right">${{r.max_p_heavy_20_pct}}%</td><td class="py-1.5 px-2 text-right">${{r.cum_p90_48h_mm ?? r.cum_p90_36h_mm}} mm</td><td class="py-1.5 pl-2 text-right">${{r.cum_nwp_48h_mm ?? r.cum_nwp_36h_mm}} mm</td></tr>`;
@@ -918,7 +940,8 @@ def main() -> None:
       }});
       const gTB = document.querySelector('#anx-g19-table tbody');
       (D.g19.quebradas || []).forEach(q => {{
-        gTB.innerHTML += `<tr class="border-b border-[#1c283d]"><td class="py-1.5 pr-2 font-medium">${{q.id}} · ${{q.name}}</td><td class="py-1.5 px-2 text-right">${{q.tb_min_c ?? '—'}}</td><td class="py-1.5 pl-2 text-center">${{(q.status||'').replaceAll('_',' ')}}</td></tr>`;
+        const dtb = q.delta_tb_30m != null ? `${{q.delta_tb_30m > 0 ? '+' : ''}}${{q.delta_tb_30m}} °C` : '—';
+        gTB.innerHTML += `<tr class="border-b border-[#1c283d]"><td class="py-1.5 pr-2 font-medium">${{q.id}} · ${{q.name}}</td><td class="py-1.5 px-2 text-right">${{q.tb_min_c ?? '—'}}</td><td class="py-1.5 px-2 text-right">${{dtb}}</td><td class="py-1.5 pl-2 text-center">${{(q.status||'').replaceAll('_',' ')}}</td></tr>`;
       }});
       const sdTB = document.querySelector('#anx-sig-dist tbody');
       D.sigrid_top_dist.forEach(d => {{
@@ -938,7 +961,7 @@ def main() -> None:
         a.href = URL.createObjectURL(new Blob([csv], {{ type: 'text/csv;charset=utf-8;' }}));
         a.download = name; a.click();
       }}
-      document.getElementById('dl-v12').addEventListener('click', () => dlCSV('lima_v12_48h_68_unidades.csv', D.v12_rows));
+      document.getElementById('dl-v12').addEventListener('click', () => dlCSV('lima_v13_48h_68_unidades.csv', D.v12_rows));
       document.getElementById('dl-h3').addEventListener('click', () => dlCSV('lima_h3_res7_873_48h.csv', D.h3_hexes.map(h => ({{ h3: h.h3, zona: h.lbl, p90_48h_mm: h.p90, p05_max_pct: h.p05, p20_max_pct: h.p20, nwp_48h_mm: h.nwp, goes19_tb_c: h.tb, eris_muy_alto: h.er, bypasses: h.pa, puentes: h.pu, ema: h.ema }}))));
       document.getElementById('dl-emas').addEventListener('click', () => dlCSV('senamhi_emas_vivo.csv', D.emas));
     }})();

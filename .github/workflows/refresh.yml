@@ -28,26 +28,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run 48h forecast, GOES-19, H3 grid, and build dashboard
+      - name: Run v1.3 pipeline (GOES-19 ΔTb/Δt, 48h forecast + ensemble, verify, H3, dashboard, alerts)
         env:
           SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
           SENAMHI_API_BASE: https://interoperabilidad.senamhi.gob.pe/api
           DASHBOARD_OUT_HTML: index.html
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: |
           mkdir -p outputs data/cache
-          python -u src/run_live_v12.py
           python -u src/goes19_live.py
+          python -u src/run_live_v13.py
+          python -u src/verify_live.py
           python -u src/build_h3_grid_lima.py
           python -u src/build_dashboard_v48_leaflet.py
+          python -u src/notify_alerts.py
 
-      - name: Commit and push updated dashboard
+      - name: Commit and push updated dashboard and verification archive
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add index.html outputs/forecast_archive.jsonl outputs/senamhi_obs_log.jsonl outputs/live_verification.json outputs/last_alert_state.json outputs/senamhi_live_snapshot.json 2>/dev/null || git add index.html outputs/forecast_archive.jsonl outputs/senamhi_obs_log.jsonl outputs/live_verification.json outputs/senamhi_live_snapshot.json
           if git diff --cached --quiet; then
-            echo "Sin cambios en index.html"
+            echo "Sin cambios para publicar"
           else
-            git commit -m "Auto-refresh dashboard $(date -u +'%Y-%m-%d %H:%MZ')"
+            git commit -m "Auto-refresh v1.3 dashboard & verification $(date -u +'%Y-%m-%d %H:%MZ')"
             git push
           fi
