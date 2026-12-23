@@ -1,8 +1,8 @@
 {
-  "updated_utc": "2026-12-23T23:28:55Z",
-  "archive_rows": 448,
+  "updated_utc": "2026-12-23T23:33:27Z",
+  "archive_rows": 896,
   "obs_rows": 20,
-  "new_obs_added": 20,
+  "new_obs_added": 0,
   "new_fc_added": 448,
   "metrics": {
     "n_verified_pairs": 0,
