@@ -222,7 +222,7 @@
         </div>
 
         <!-- Map Canvas -->
-        <div id="map" class="flex-1"></div>
+        <div id="map" class="w-full shrink-0 lg:flex-1"></div>
 
         <!-- Row 3: Quick focus buttons with clear active state (scrolls cleanly on mobile) -->
         <div class="scroll-row items-center" role="group" aria-label="Accesos rápidos de enfoque">
@@ -576,6 +576,8 @@
           osm_hot: L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap · HOT', maxZoom: 19 }),
         };
         const map = L.map('map', { center: [-11.98, -76.82], zoom: 10, layers: [tiles.osm] });
+        setTimeout(() => map.invalidateSize(), 200);
+        window.addEventListener('resize', () => map.invalidateSize());
         let curTile = tiles.osm;
         document.getElementById('basemap-sel').addEventListener('change', e => {
           map.removeLayer(curTile);
