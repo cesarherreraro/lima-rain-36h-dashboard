@@ -566,9 +566,23 @@ def main() -> None:
       const colorTb = t => t <= -40 ? '#dc2626' : (t <= -28 ? '#f97316' : (t <= -10 ? '#a855f7' : (t <= 0 ? '#38bdf8' : (t <= 10 ? '#0284c7' : 'transparent'))));
       const colorEris = n => n >= 60 ? '#b91c1c' : (n >= 30 ? '#ef4444' : (n >= 10 ? '#f97316' : (n >= 1 ? '#facc15' : 'transparent')));
 
-      // Header metadata + flat read-only alert KPIs
+      const fmtPET = (iso) => {{
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return new Intl.DateTimeFormat('es-PE', {{
+          timeZone: 'America/Lima',
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }}).format(d).replace('.', '') + ' PET';
+      }};
+
+      // Header metadata + flat read-only alert KPIs (hora local Perú)
       document.getElementById('hdr-sub').textContent =
-        `${{(D.window_start_utc||'').slice(0,16).replace('T',' ')}}Z → ${{(D.window_end_utc||'').slice(0,16).replace('T',' ')}}Z (${{D.horizon_h}} h) · Actualizado ${{(D.generated_utc||'').slice(0,16).replace('T',' ')}}Z`;
+        `${{fmtPET(D.window_start_utc)}} → ${{fmtPET(D.window_end_utc)}} (${{D.horizon_h}} h) · Actualizado ${{fmtPET(D.generated_utc)}}`;
       const ha = document.getElementById('hdr-alerts');
       ['ROJO', 'NARANJA', 'AMARILLO', 'VERDE'].forEach(k => {{
         const c = (D.alert_counts || {{}})[k] || 0;
@@ -576,9 +590,9 @@ def main() -> None:
         ha.innerHTML += `<div class="text-right sm:text-left"><div class="kpi-label">${{k}}</div><div class="text-sm font-semibold tabular" style="color:${{alertCol(k)}}">${{c}}</div></div>`;
       }});
 
-      // Avisos + flat read-only GOES-19 telemetry strip
+      // Avisos + flat read-only GOES-19 telemetry strip (hora local Perú)
       document.getElementById('av-meta').textContent =
-        `${{D.emas.length}} EMAs en vivo · GOES-19 Banda 13: ${{(D.g19.scan_start_utc||'').slice(0,16).replace('T',' ')}}Z`;
+        `${{D.emas.length}} EMAs en vivo · GOES-19 Banda 13: ${{fmtPET(D.g19.scan_start_utc)}}`;
       document.getElementById('av-g19-strip').innerHTML =
         `<div><div class="kpi-label">Estado GOES-19</div><div class="text-xs font-semibold text-sky-300">${{D.g19.region.overall_status.replaceAll('_',' ')}}</div></div>` +
         `<div><div class="kpi-label">Tb mín</div><div class="text-xs font-semibold text-white">${{D.g19.region.tb_min_c}} °C</div></div>` +
