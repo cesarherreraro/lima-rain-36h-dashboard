@@ -90,17 +90,25 @@ class SenamhiClient:
             time.sleep(self.min_interval_s - elapsed)
 
         url = f"{self.base_url}/{path.lstrip('/')}"
-        resp = self.session.get(url, params=params, timeout=timeout)
-        self._last_call = time.time()
-        self.network_calls += 1
-
-        if resp.status_code == 429:
-            time.sleep(62.0)
-            resp = self.session.get(url, params=params, timeout=timeout)
-            self._last_call = time.time()
-            self.network_calls += 1
-
-        resp.raise_for_status()
+        last_exc: Exception | None = None
+        resp = None
+        for attempt in range(3):
+            try:
+                resp = self.session.get(url, params=params, timeout=max(timeout, 45))
+                self._last_call = time.time()
+                self.network_calls += 1
+                if resp.status_code == 429:
+                    time.sleep(62.0)
+                    continue
+                resp.raise_for_status()
+                last_exc = None
+                break
+            except (requests.exceptions.ReadTimeout, requests.exceptions.ConnectionError) as exc:
+                last_exc = exc
+                self._last_call = time.time()
+                time.sleep(3.0 * (attempt + 1))
+        if last_exc is not None or resp is None:
+            raise RuntimeError(f"SENAMHI API sin respuesta en {path}: {last_exc}")
         payload = resp.json()
         if not payload.get("status", True):
             raise RuntimeError(f"SENAMHI API error en {path}: {payload.get('message')}")

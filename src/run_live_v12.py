@@ -162,7 +162,17 @@ def run_live_v12(refresh_senamhi: bool = True) -> dict[str, Any]:
     out_csv = ROOT / "outputs" / "live_forecast_summary_v12.csv"
     df_sum.to_csv(out_csv, index=False)
 
-    sen_snap = fetch_lima_live_snapshot() if refresh_senamhi else None
+    sen_snap = None
+    if refresh_senamhi:
+        try:
+            sen_snap = fetch_lima_live_snapshot()
+        except Exception as exc:
+            fallback_path = ROOT / "outputs" / "senamhi_live_snapshot.json"
+            print(f"[WARN] SENAMHI API no respondió ({exc}); usando último snapshot local si existe.")
+            if fallback_path.exists():
+                sen_snap = json.loads(fallback_path.read_text(encoding="utf-8"))
+            else:
+                raise
 
     payload = {
         "model_version": "v1.2-FCST (entrenado sobre 6 EMAs oficiales SENAMHI)",
