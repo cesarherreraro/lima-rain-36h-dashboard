@@ -1,0 +1,14 @@
+numpy
+pandas
+scipy
+scikit-learn
+lightgbm
+shapely
+geopandas
+pyogrio
+pyproj
+h3
+requests
+joblib
+netCDF4
+h5py

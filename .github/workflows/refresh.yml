@@ -1,0 +1,53 @@
+name: Refresh Lima-Rain 48h Dashboard
+
+on:
+  schedule:
+    # 05:00, 13:00 y 21:00 hora Perú (UTC-5) = 10:00, 18:00 y 02:00 UTC
+    - cron: "0 2,10,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run 48h forecast, GOES-19, H3 grid, and build dashboard
+        env:
+          SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
+          SENAMHI_API_BASE: https://interoperabilidad.senamhi.gob.pe/api
+          DASHBOARD_OUT_HTML: index.html
+        run: |
+          mkdir -p outputs data/cache
+          python -u src/run_live_v12.py
+          python -u src/goes19_live.py
+          python -u src/build_h3_grid_lima.py
+          python -u src/build_dashboard_v48_leaflet.py
+
+      - name: Commit and push updated dashboard
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Sin cambios en index.html"
+          else
+            git commit -m "Auto-refresh dashboard $(date -u +'%Y-%m-%d %H:%MZ')"
+            git push
+          fi

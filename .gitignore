@@ -1,0 +1,6 @@
+.env
+data/cache/
+data/sigrid_raw/
+__pycache__/
+*.pyc
+.venv/

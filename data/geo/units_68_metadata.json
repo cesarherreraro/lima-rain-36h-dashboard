@@ -1,0 +1,1170 @@
+{
+  "n_districts": 50,
+  "n_quebradas": 18,
+  "source_polygons": "SENAMHI IDESEP WFS g_00_02:00_02_004_03_000_000_0000_00_00",
+  "districts": [
+    {
+      "id": "070102",
+      "unit_type": "district",
+      "name": "Bellavista",
+      "name_norm": "BELLAVISTA",
+      "province": "Callao",
+      "area_km2": 4.56,
+      "lat": -12.06,
+      "lon": -77.1099,
+      "dist_coast_km": 2.19,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 34.0
+    },
+    {
+      "id": "070101",
+      "unit_type": "district",
+      "name": "Callao",
+      "name_norm": "CALLAO",
+      "province": "Callao",
+      "area_km2": 48.98,
+      "lat": -12.0168,
+      "lon": -77.1211,
+      "dist_coast_km": 4.14,
+      "linked_quebradas": [
+        "Q07"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 12.0
+    },
+    {
+      "id": "070103",
+      "unit_type": "district",
+      "name": "Carmen De La Legua Reynoso",
+      "name_norm": "CARMEN DE LA LEGUA REYNOSO",
+      "province": "Callao",
+      "area_km2": 1.92,
+      "lat": -12.0429,
+      "lon": -77.0904,
+      "dist_coast_km": 4.64,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 58.0
+    },
+    {
+      "id": "070104",
+      "unit_type": "district",
+      "name": "La Perla",
+      "name_norm": "LA PERLA",
+      "province": "Callao",
+      "area_km2": 3.31,
+      "lat": -12.0703,
+      "lon": -77.1161,
+      "dist_coast_km": 0.95,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 23.0
+    },
+    {
+      "id": "070105",
+      "unit_type": "district",
+      "name": "La Punta",
+      "name_norm": "LA PUNTA",
+      "province": "Callao",
+      "area_km2": 0.77,
+      "lat": -12.0717,
+      "lon": -77.1628,
+      "dist_coast_km": 0.05,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 5.0
+    },
+    {
+      "id": "070107",
+      "unit_type": "district",
+      "name": "Mi Peru",
+      "name_norm": "MI PERU",
+      "province": "Callao",
+      "area_km2": 2.81,
+      "lat": -11.8543,
+      "lon": -77.1206,
+      "dist_coast_km": 4.34,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 117.0
+    },
+    {
+      "id": "070106",
+      "unit_type": "district",
+      "name": "Ventanilla",
+      "name_norm": "VENTANILLA",
+      "province": "Callao",
+      "area_km2": 78.06,
+      "lat": -11.8791,
+      "lon": -77.1309,
+      "dist_coast_km": 2.92,
+      "linked_quebradas": [
+        "Q11"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 7.0
+    },
+    {
+      "id": "150102",
+      "unit_type": "district",
+      "name": "Ancon",
+      "name_norm": "ANCON",
+      "province": "Lima",
+      "area_km2": 310.7,
+      "lat": -11.7025,
+      "lon": -77.0958,
+      "dist_coast_km": 11.4,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 407.0
+    },
+    {
+      "id": "150103",
+      "unit_type": "district",
+      "name": "Ate",
+      "name_norm": "ATE",
+      "province": "Lima",
+      "area_km2": 85.04,
+      "lat": -12.0326,
+      "lon": -76.8775,
+      "dist_coast_km": 20.73,
+      "linked_quebradas": [
+        "Q06",
+        "Q07",
+        "Q09"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 469.0
+    },
+    {
+      "id": "150104",
+      "unit_type": "district",
+      "name": "Barranco",
+      "name_norm": "BARRANCO",
+      "province": "Lima",
+      "area_km2": 2.75,
+      "lat": -12.144,
+      "lon": -77.0209,
+      "dist_coast_km": 1.65,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 72.0
+    },
+    {
+      "id": "150105",
+      "unit_type": "district",
+      "name": "Breña",
+      "name_norm": "BRENA",
+      "province": "Lima",
+      "area_km2": 3.21,
+      "lat": -12.0592,
+      "lon": -77.0506,
+      "dist_coast_km": 5.0,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 122.0
+    },
+    {
+      "id": "150106",
+      "unit_type": "district",
+      "name": "Carabayllo",
+      "name_norm": "CARABAYLLO",
+      "province": "Lima",
+      "area_km2": 312.24,
+      "lat": -11.8074,
+      "lon": -76.9729,
+      "dist_coast_km": 21.14,
+      "linked_quebradas": [
+        "Q10",
+        "Q11",
+        "Q12"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 778.0
+    },
+    {
+      "id": "150107",
+      "unit_type": "district",
+      "name": "Chaclacayo",
+      "name_norm": "CHACLACAYO",
+      "province": "Lima",
+      "area_km2": 42.81,
+      "lat": -11.9916,
+      "lon": -76.767,
+      "dist_coast_km": 33.44,
+      "linked_quebradas": [
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 920.0
+    },
+    {
+      "id": "150108",
+      "unit_type": "district",
+      "name": "Chorrillos",
+      "name_norm": "CHORRILLOS",
+      "province": "Lima",
+      "area_km2": 37.02,
+      "lat": -12.1926,
+      "lon": -77.0059,
+      "dist_coast_km": 1.25,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 16.0
+    },
+    {
+      "id": "150109",
+      "unit_type": "district",
+      "name": "Cieneguilla",
+      "name_norm": "CIENEGUILLA",
+      "province": "Lima",
+      "area_km2": 224.97,
+      "lat": -12.0765,
+      "lon": -76.7775,
+      "dist_coast_km": 26.26,
+      "linked_quebradas": [
+        "Q14",
+        "Q15"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 470.0
+    },
+    {
+      "id": "150110",
+      "unit_type": "district",
+      "name": "Comas",
+      "name_norm": "COMAS",
+      "province": "Lima",
+      "area_km2": 48.88,
+      "lat": -11.9291,
+      "lon": -77.0389,
+      "dist_coast_km": 12.27,
+      "linked_quebradas": [
+        "Q11",
+        "Q12",
+        "Q13"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 157.0
+    },
+    {
+      "id": "150111",
+      "unit_type": "district",
+      "name": "El Agustino",
+      "name_norm": "EL AGUSTINO",
+      "province": "Lima",
+      "area_km2": 13.39,
+      "lat": -12.0421,
+      "lon": -76.9957,
+      "dist_coast_km": 10.28,
+      "linked_quebradas": [
+        "Q01",
+        "Q06"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 269.0
+    },
+    {
+      "id": "150112",
+      "unit_type": "district",
+      "name": "Independencia",
+      "name_norm": "INDEPENDENCIA",
+      "province": "Lima",
+      "area_km2": 16.12,
+      "lat": -11.9875,
+      "lon": -77.046,
+      "dist_coast_km": 11.78,
+      "linked_quebradas": [
+        "Q13"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 287.0
+    },
+    {
+      "id": "150113",
+      "unit_type": "district",
+      "name": "Jesus Maria",
+      "name_norm": "JESUS MARIA",
+      "province": "Lima",
+      "area_km2": 4.34,
+      "lat": -12.0781,
+      "lon": -77.0482,
+      "dist_coast_km": 3.4,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 109.0
+    },
+    {
+      "id": "150114",
+      "unit_type": "district",
+      "name": "La Molina",
+      "name_norm": "LA MOLINA",
+      "province": "Lima",
+      "area_km2": 48.74,
+      "lat": -12.0881,
+      "lon": -76.9257,
+      "dist_coast_km": 13.27,
+      "linked_quebradas": [
+        "Q16"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 266.0
+    },
+    {
+      "id": "150115",
+      "unit_type": "district",
+      "name": "La Victoria",
+      "name_norm": "LA VICTORIA",
+      "province": "Lima",
+      "area_km2": 9.14,
+      "lat": -12.0723,
+      "lon": -77.0174,
+      "dist_coast_km": 6.24,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 154.0
+    },
+    {
+      "id": "150101",
+      "unit_type": "district",
+      "name": "Lima",
+      "name_norm": "LIMA",
+      "province": "Lima",
+      "area_km2": 21.52,
+      "lat": -12.0555,
+      "lon": -77.0264,
+      "dist_coast_km": 6.86,
+      "linked_quebradas": [
+        "Q06",
+        "Q07"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 160.0
+    },
+    {
+      "id": "150116",
+      "unit_type": "district",
+      "name": "Lince",
+      "name_norm": "LINCE",
+      "province": "Lima",
+      "area_km2": 2.75,
+      "lat": -12.0858,
+      "lon": -77.0357,
+      "dist_coast_km": 3.77,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 116.0
+    },
+    {
+      "id": "150117",
+      "unit_type": "district",
+      "name": "Los Olivos",
+      "name_norm": "LOS OLIVOS",
+      "province": "Lima",
+      "area_km2": 18.22,
+      "lat": -11.9724,
+      "lon": -77.0744,
+      "dist_coast_km": 8.49,
+      "linked_quebradas": [
+        "Q11"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 65.0
+    },
+    {
+      "id": "150118",
+      "unit_type": "district",
+      "name": "Lurigancho",
+      "name_norm": "LURIGANCHO",
+      "province": "Lima",
+      "area_km2": 245.09,
+      "lat": -11.9585,
+      "lon": -76.8013,
+      "dist_coast_km": 32.21,
+      "linked_quebradas": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q05",
+        "Q06",
+        "Q07"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 1084.0
+    },
+    {
+      "id": "150119",
+      "unit_type": "district",
+      "name": "Lurin",
+      "name_norm": "LURIN",
+      "province": "Lima",
+      "area_km2": 187.63,
+      "lat": -12.2343,
+      "lon": -76.8011,
+      "dist_coast_km": 11.24,
+      "linked_quebradas": [
+        "Q14"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 242.0
+    },
+    {
+      "id": "150120",
+      "unit_type": "district",
+      "name": "Magdalena Del Mar",
+      "name_norm": "MAGDALENA DEL MAR",
+      "province": "Lima",
+      "area_km2": 3.27,
+      "lat": -12.0938,
+      "lon": -77.0667,
+      "dist_coast_km": 0.77,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 71.0
+    },
+    {
+      "id": "150122",
+      "unit_type": "district",
+      "name": "Miraflores",
+      "name_norm": "MIRAFLORES",
+      "province": "Lima",
+      "area_km2": 9.15,
+      "lat": -12.1209,
+      "lon": -77.0289,
+      "dist_coast_km": 1.57,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 89.0
+    },
+    {
+      "id": "150123",
+      "unit_type": "district",
+      "name": "Pachacamac",
+      "name_norm": "PACHACAMAC",
+      "province": "Lima",
+      "area_km2": 185.9,
+      "lat": -12.16,
+      "lon": -76.8096,
+      "dist_coast_km": 16.57,
+      "linked_quebradas": [
+        "Q14",
+        "Q15",
+        "Q16"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 801.0
+    },
+    {
+      "id": "150124",
+      "unit_type": "district",
+      "name": "Pucusana",
+      "name_norm": "PUCUSANA",
+      "province": "Lima",
+      "area_km2": 29.08,
+      "lat": -12.4658,
+      "lon": -76.7756,
+      "dist_coast_km": 0.8,
+      "linked_quebradas": [
+        "Q18"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 108.0
+    },
+    {
+      "id": "150121",
+      "unit_type": "district",
+      "name": "Pueblo Libre",
+      "name_norm": "PUEBLO LIBRE",
+      "province": "Lima",
+      "area_km2": 4.65,
+      "lat": -12.0751,
+      "lon": -77.0657,
+      "dist_coast_km": 2.68,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 88.0
+    },
+    {
+      "id": "150125",
+      "unit_type": "district",
+      "name": "Puente Piedra",
+      "name_norm": "PUENTE PIEDRA",
+      "province": "Lima",
+      "area_km2": 50.56,
+      "lat": -11.8721,
+      "lon": -77.0867,
+      "dist_coast_km": 7.79,
+      "linked_quebradas": [
+        "Q10",
+        "Q11",
+        "Q12"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 212.0
+    },
+    {
+      "id": "150126",
+      "unit_type": "district",
+      "name": "Punta Hermosa",
+      "name_norm": "PUNTA HERMOSA",
+      "province": "Lima",
+      "area_km2": 121.95,
+      "lat": -12.2693,
+      "lon": -76.7438,
+      "dist_coast_km": 13.08,
+      "linked_quebradas": [
+        "Q17"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 492.0
+    },
+    {
+      "id": "150127",
+      "unit_type": "district",
+      "name": "Punta Negra",
+      "name_norm": "PUNTA NEGRA",
+      "province": "Lima",
+      "area_km2": 129.65,
+      "lat": -12.3036,
+      "lon": -76.7095,
+      "dist_coast_km": 14.28,
+      "linked_quebradas": [
+        "Q17"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 576.0
+    },
+    {
+      "id": "150128",
+      "unit_type": "district",
+      "name": "Rimac",
+      "name_norm": "RIMAC",
+      "province": "Lima",
+      "area_km2": 12.07,
+      "lat": -12.0236,
+      "lon": -77.0327,
+      "dist_coast_km": 9.41,
+      "linked_quebradas": [
+        "Q01"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 136.0
+    },
+    {
+      "id": "150129",
+      "unit_type": "district",
+      "name": "San Bartolo",
+      "name_norm": "SAN BARTOLO",
+      "province": "Lima",
+      "area_km2": 53.64,
+      "lat": -12.3694,
+      "lon": -76.7241,
+      "dist_coast_km": 9.49,
+      "linked_quebradas": [
+        "Q18"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 239.0
+    },
+    {
+      "id": "150130",
+      "unit_type": "district",
+      "name": "San Borja",
+      "name_norm": "SAN BORJA",
+      "province": "Lima",
+      "area_km2": 10.36,
+      "lat": -12.0975,
+      "lon": -76.9952,
+      "dist_coast_km": 6.06,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 161.0
+    },
+    {
+      "id": "150131",
+      "unit_type": "district",
+      "name": "San Isidro",
+      "name_norm": "SAN ISIDRO",
+      "province": "Lima",
+      "area_km2": 9.7,
+      "lat": -12.099,
+      "lon": -77.0367,
+      "dist_coast_km": 2.67,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 103.0
+    },
+    {
+      "id": "150132",
+      "unit_type": "district",
+      "name": "San Juan De Lurigancho",
+      "name_norm": "SAN JUAN DE LURIGANCHO",
+      "province": "Lima",
+      "area_km2": 140.45,
+      "lat": -11.946,
+      "lon": -76.9715,
+      "dist_coast_km": 19.42,
+      "linked_quebradas": [
+        "Q01",
+        "Q08"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 472.0
+    },
+    {
+      "id": "150133",
+      "unit_type": "district",
+      "name": "San Juan De Miraflores",
+      "name_norm": "SAN JUAN DE MIRAFLORES",
+      "province": "Lima",
+      "area_km2": 22.23,
+      "lat": -12.1579,
+      "lon": -76.9665,
+      "dist_coast_km": 6.79,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 122.0
+    },
+    {
+      "id": "150134",
+      "unit_type": "district",
+      "name": "San Luis",
+      "name_norm": "SAN LUIS",
+      "province": "Lima",
+      "area_km2": 3.49,
+      "lat": -12.0741,
+      "lon": -76.9972,
+      "dist_coast_km": 7.67,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 189.0
+    },
+    {
+      "id": "150135",
+      "unit_type": "district",
+      "name": "San Martin De Porres",
+      "name_norm": "SAN MARTIN DE PORRES",
+      "province": "Lima",
+      "area_km2": 36.34,
+      "lat": -11.9928,
+      "lon": -77.0884,
+      "dist_coast_km": 7.29,
+      "linked_quebradas": [
+        "Q07",
+        "Q11"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 42.0
+    },
+    {
+      "id": "150136",
+      "unit_type": "district",
+      "name": "San Miguel",
+      "name_norm": "SAN MIGUEL",
+      "province": "Lima",
+      "area_km2": 9.59,
+      "lat": -12.0764,
+      "lon": -77.0901,
+      "dist_coast_km": 1.34,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 51.0
+    },
+    {
+      "id": "150137",
+      "unit_type": "district",
+      "name": "Santa Anita",
+      "name_norm": "SANTA ANITA",
+      "province": "Lima",
+      "area_km2": 10.68,
+      "lat": -12.0432,
+      "lon": -76.9631,
+      "dist_coast_km": 12.73,
+      "linked_quebradas": [
+        "Q06"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 270.0
+    },
+    {
+      "id": "150138",
+      "unit_type": "district",
+      "name": "Santa Maria Del Mar",
+      "name_norm": "SANTA MARIA DEL MAR",
+      "province": "Lima",
+      "area_km2": 7.75,
+      "lat": -12.4086,
+      "lon": -76.7674,
+      "dist_coast_km": 3.47,
+      "linked_quebradas": [
+        "Q18"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 126.0
+    },
+    {
+      "id": "150139",
+      "unit_type": "district",
+      "name": "Santa Rosa",
+      "name_norm": "SANTA ROSA",
+      "province": "Lima",
+      "area_km2": 17.44,
+      "lat": -11.805,
+      "lon": -77.1633,
+      "dist_coast_km": 0.95,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 78.0
+    },
+    {
+      "id": "150140",
+      "unit_type": "district",
+      "name": "Santiago De Surco",
+      "name_norm": "SANTIAGO DE SURCO",
+      "province": "Lima",
+      "area_km2": 34.71,
+      "lat": -12.127,
+      "lon": -76.9843,
+      "dist_coast_km": 5.96,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 124.0
+    },
+    {
+      "id": "150141",
+      "unit_type": "district",
+      "name": "Surquillo",
+      "name_norm": "SURQUILLO",
+      "province": "Lima",
+      "area_km2": 4.63,
+      "lat": -12.1134,
+      "lon": -77.013,
+      "dist_coast_km": 3.47,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 118.0
+    },
+    {
+      "id": "150142",
+      "unit_type": "district",
+      "name": "Villa El Salvador",
+      "name_norm": "VILLA EL SALVADOR",
+      "province": "Lima",
+      "area_km2": 33.84,
+      "lat": -12.2193,
+      "lon": -76.9453,
+      "dist_coast_km": 3.66,
+      "linked_quebradas": [],
+      "is_high_risk_quebrada_district": false,
+      "elev_m": 115.0
+    },
+    {
+      "id": "150143",
+      "unit_type": "district",
+      "name": "Villa Maria Del Triunfo",
+      "name_norm": "VILLA MARIA DEL TRIUNFO",
+      "province": "Lima",
+      "area_km2": 66.22,
+      "lat": -12.1704,
+      "lon": -76.919,
+      "dist_coast_km": 9.68,
+      "linked_quebradas": [
+        "Q16"
+      ],
+      "is_high_risk_quebrada_district": true,
+      "elev_m": 294.0
+    }
+  ],
+  "quebradas": [
+    {
+      "id": "Q01",
+      "unit_type": "quebrada",
+      "name": "Quebrada Huaycoloro Cabecera",
+      "basin": "Rímac / Huaycoloro",
+      "lat": -11.875,
+      "lon": -76.815,
+      "dist_coast_km": 37.33,
+      "tau_dry_3h_mm": 8.0,
+      "alpha_api": 0.14,
+      "receptor_districts": [
+        "SAN JUAN DE LURIGANCHO",
+        "LURIGANCHO",
+        "EL AGUSTINO",
+        "RIMAC"
+      ],
+      "receptor_names_display": [
+        "San Juan De Lurigancho",
+        "Lurigancho",
+        "El Agustino",
+        "Rimac"
+      ],
+      "elev_m": 1528.0
+    },
+    {
+      "id": "Q02",
+      "unit_type": "quebrada",
+      "name": "Quebradas Quirio y Pedregal",
+      "basin": "Rímac",
+      "lat": -11.922,
+      "lon": -76.705,
+      "dist_coast_km": 43.15,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.15,
+      "receptor_districts": [
+        "LURIGANCHO"
+      ],
+      "receptor_names_display": [
+        "Lurigancho"
+      ],
+      "elev_m": 1231.0
+    },
+    {
+      "id": "Q03",
+      "unit_type": "quebrada",
+      "name": "Quebradas Carossio, Libertad y California",
+      "basin": "Rímac",
+      "lat": -11.952,
+      "lon": -76.685,
+      "dist_coast_km": 43.32,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.15,
+      "receptor_districts": [
+        "LURIGANCHO",
+        "CHACLACAYO"
+      ],
+      "receptor_names_display": [
+        "Lurigancho",
+        "Chaclacayo"
+      ],
+      "elev_m": 1273.0
+    },
+    {
+      "id": "Q04",
+      "unit_type": "quebrada",
+      "name": "Quebradas Los Cóndores y Huascarán",
+      "basin": "Rímac",
+      "lat": -11.985,
+      "lon": -76.762,
+      "dist_coast_km": 34.26,
+      "tau_dry_3h_mm": 8.0,
+      "alpha_api": 0.14,
+      "receptor_districts": [
+        "CHACLACAYO"
+      ],
+      "receptor_names_display": [
+        "Chaclacayo"
+      ],
+      "elev_m": 942.0
+    },
+    {
+      "id": "Q05",
+      "unit_type": "quebrada",
+      "name": "Subcuenca Santa Eulalia - Caroso",
+      "basin": "Santa Eulalia / Rímac",
+      "lat": -11.855,
+      "lon": -76.63,
+      "dist_coast_km": 54.07,
+      "tau_dry_3h_mm": 9.0,
+      "alpha_api": 0.14,
+      "receptor_districts": [
+        "LURIGANCHO",
+        "CHACLACAYO"
+      ],
+      "receptor_names_display": [
+        "Lurigancho",
+        "Chaclacayo"
+      ],
+      "elev_m": 1441.0
+    },
+    {
+      "id": "Q06",
+      "unit_type": "quebrada",
+      "name": "Cuenca Rímac Medio - Matucana",
+      "basin": "Rímac",
+      "lat": -11.84,
+      "lon": -76.385,
+      "dist_coast_km": 74.26,
+      "tau_dry_3h_mm": 11.0,
+      "alpha_api": 0.16,
+      "receptor_districts": [
+        "LURIGANCHO",
+        "CHACLACAYO",
+        "ATE",
+        "SANTA ANITA",
+        "EL AGUSTINO",
+        "LIMA"
+      ],
+      "receptor_names_display": [
+        "Lurigancho",
+        "Chaclacayo",
+        "Ate",
+        "Santa Anita",
+        "El Agustino",
+        "Lima"
+      ],
+      "elev_m": 2657.0
+    },
+    {
+      "id": "Q07",
+      "unit_type": "quebrada",
+      "name": "Cuenca Rímac Alto - San Mateo",
+      "basin": "Rímac",
+      "lat": -11.76,
+      "lon": -76.3,
+      "dist_coast_km": 87.1,
+      "tau_dry_3h_mm": 13.0,
+      "alpha_api": 0.16,
+      "receptor_districts": [
+        "LURIGANCHO",
+        "ATE",
+        "LIMA",
+        "SAN MARTIN DE PORRES",
+        "CALLAO"
+      ],
+      "receptor_names_display": [
+        "Lurigancho",
+        "Ate",
+        "Lima",
+        "San Martin De Porres",
+        "Callao"
+      ],
+      "elev_m": 3154.0
+    },
+    {
+      "id": "Q08",
+      "unit_type": "quebrada",
+      "name": "Quebrada Canto Grande Alta",
+      "basin": "Rímac / Huaycoloro",
+      "lat": -11.915,
+      "lon": -76.955,
+      "dist_coast_km": 21.51,
+      "tau_dry_3h_mm": 7.0,
+      "alpha_api": 0.13,
+      "receptor_districts": [
+        "SAN JUAN DE LURIGANCHO"
+      ],
+      "receptor_names_display": [
+        "San Juan De Lurigancho"
+      ],
+      "elev_m": 611.0
+    },
+    {
+      "id": "Q09",
+      "unit_type": "quebrada",
+      "name": "Quebrada Huaycán / Pariachi",
+      "basin": "Rímac",
+      "lat": -12.022,
+      "lon": -76.805,
+      "dist_coast_km": 28.23,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.14,
+      "receptor_districts": [
+        "ATE"
+      ],
+      "receptor_names_display": [
+        "Ate"
+      ],
+      "elev_m": 880.0
+    },
+    {
+      "id": "Q10",
+      "unit_type": "quebrada",
+      "name": "Quebrada Río Seco - Carabayllo/Huarangal",
+      "basin": "Chillón",
+      "lat": -11.775,
+      "lon": -77.005,
+      "dist_coast_km": 18.5,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.14,
+      "receptor_districts": [
+        "CARABAYLLO",
+        "PUENTE PIEDRA"
+      ],
+      "receptor_names_display": [
+        "Carabayllo",
+        "Puente Piedra"
+      ],
+      "elev_m": 507.0
+    },
+    {
+      "id": "Q11",
+      "unit_type": "quebrada",
+      "name": "Cuenca Chillón Medio - Yangas/Quives",
+      "basin": "Chillón",
+      "lat": -11.665,
+      "lon": -76.845,
+      "dist_coast_km": 38.3,
+      "tau_dry_3h_mm": 9.5,
+      "alpha_api": 0.15,
+      "receptor_districts": [
+        "CARABAYLLO",
+        "COMAS",
+        "PUENTE PIEDRA",
+        "LOS OLIVOS",
+        "SAN MARTIN DE PORRES",
+        "VENTANILLA"
+      ],
+      "receptor_names_display": [
+        "Carabayllo",
+        "Comas",
+        "Puente Piedra",
+        "Los Olivos",
+        "San Martin De Porres",
+        "Ventanilla"
+      ],
+      "elev_m": 1550.0
+    },
+    {
+      "id": "Q12",
+      "unit_type": "quebrada",
+      "name": "Cuenca Chillón Alto - Canta",
+      "basin": "Chillón",
+      "lat": -11.468,
+      "lon": -76.623,
+      "dist_coast_km": 69.04,
+      "tau_dry_3h_mm": 12.0,
+      "alpha_api": 0.16,
+      "receptor_districts": [
+        "CARABAYLLO",
+        "COMAS",
+        "PUENTE PIEDRA"
+      ],
+      "receptor_names_display": [
+        "Carabayllo",
+        "Comas",
+        "Puente Piedra"
+      ],
+      "elev_m": 2832.0
+    },
+    {
+      "id": "Q13",
+      "unit_type": "quebrada",
+      "name": "Laderas Collique / Tahuantinsuyo",
+      "basin": "Chillón / Intercuenca",
+      "lat": -11.915,
+      "lon": -77.015,
+      "dist_coast_km": 15.02,
+      "tau_dry_3h_mm": 6.5,
+      "alpha_api": 0.13,
+      "receptor_districts": [
+        "COMAS",
+        "INDEPENDENCIA"
+      ],
+      "receptor_names_display": [
+        "Comas",
+        "Independencia"
+      ],
+      "elev_m": 314.0
+    },
+    {
+      "id": "Q14",
+      "unit_type": "quebrada",
+      "name": "Cuenca Lurín Medio - Antioquía",
+      "basin": "Lurín",
+      "lat": -12.078,
+      "lon": -76.51,
+      "dist_coast_km": 46.21,
+      "tau_dry_3h_mm": 10.0,
+      "alpha_api": 0.15,
+      "receptor_districts": [
+        "CIENEGUILLA",
+        "PACHACAMAC",
+        "LURIN"
+      ],
+      "receptor_names_display": [
+        "Cieneguilla",
+        "Pachacamac",
+        "Lurin"
+      ],
+      "elev_m": 1658.0
+    },
+    {
+      "id": "Q15",
+      "unit_type": "quebrada",
+      "name": "Quebrada Tinajas / Cieneguilla",
+      "basin": "Lurín",
+      "lat": -12.135,
+      "lon": -76.745,
+      "dist_coast_km": 23.32,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.14,
+      "receptor_districts": [
+        "CIENEGUILLA",
+        "PACHACAMAC"
+      ],
+      "receptor_names_display": [
+        "Cieneguilla",
+        "Pachacamac"
+      ],
+      "elev_m": 651.0
+    },
+    {
+      "id": "Q16",
+      "unit_type": "quebrada",
+      "name": "Quebrada Manchay / La Molina",
+      "basin": "Lurín / Intercuenca",
+      "lat": -12.115,
+      "lon": -76.865,
+      "dist_coast_km": 18.07,
+      "tau_dry_3h_mm": 7.0,
+      "alpha_api": 0.13,
+      "receptor_districts": [
+        "PACHACAMAC",
+        "LA MOLINA",
+        "VILLA MARIA DEL TRIUNFO"
+      ],
+      "receptor_names_display": [
+        "Pachacamac",
+        "La Molina",
+        "Villa Maria Del Triunfo"
+      ],
+      "elev_m": 446.0
+    },
+    {
+      "id": "Q17",
+      "unit_type": "quebrada",
+      "name": "Quebrada Malanche / Río Seco Punta Hermosa",
+      "basin": "Intercuenca Sur",
+      "lat": -12.215,
+      "lon": -76.665,
+      "dist_coast_km": 23.55,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.15,
+      "receptor_districts": [
+        "PUNTA HERMOSA",
+        "PUNTA NEGRA"
+      ],
+      "receptor_names_display": [
+        "Punta Hermosa",
+        "Punta Negra"
+      ],
+      "elev_m": 1219.0
+    },
+    {
+      "id": "Q18",
+      "unit_type": "quebrada",
+      "name": "Quebrada Cruz de Hueso / Chilca Norte",
+      "basin": "Intercuenca Sur",
+      "lat": -12.375,
+      "lon": -76.705,
+      "dist_coast_km": 11.16,
+      "tau_dry_3h_mm": 7.5,
+      "alpha_api": 0.15,
+      "receptor_districts": [
+        "SAN BARTOLO",
+        "SANTA MARIA DEL MAR",
+        "PUCUSANA"
+      ],
+      "receptor_names_display": [
+        "San Bartolo",
+        "Santa Maria Del Mar",
+        "Pucusana"
+      ],
+      "elev_m": 446.0
+    }
+  ]
+}
