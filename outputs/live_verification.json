@@ -1,13 +1,13 @@
 {
   "schema_version": "v1.4-verify",
-  "updated_utc": "2026-12-24T00:28:36Z",
+  "updated_utc": "2026-12-24T01:10:24Z",
   "retention_days": 365,
   "archive_file": "forecast_archive.jsonl.gz",
   "obs_file": "senamhi_obs_log.jsonl.gz",
-  "archive_size_kb": 33.3,
-  "archive_rows": 2624,
-  "obs_rows": 31,
-  "new_obs_added": 1,
+  "archive_size_kb": 47.6,
+  "archive_rows": 3712,
+  "obs_rows": 46,
+  "new_obs_added": 2,
   "new_fc_added": 1088,
   "metrics": {
     "n_pairs": 0,
@@ -15,7 +15,8 @@
     "n_candidates_elapsed": 56,
     "n_incomplete_excluded": 56,
     "incomplete_blocks_pct": 100.0,
-    "n_partial_blocks_excluded": 136,
+    "n_partial_blocks_excluded": 204,
+    "n_fallback_obs_excluded": 0,
     "by_horizon": {
       "0-3h": {
         "n_pairs": 0
