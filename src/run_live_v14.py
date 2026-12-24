@@ -87,12 +87,16 @@ def compute_cumulative_from_member_matrix(mat_t_by_m: np.ndarray) -> dict[str, f
 def _aggregate_ensemble_3h_and_cum(
     ens_df_h: pd.DataFrame,
     future_blocks_by_unit: dict[str, list[pd.Timestamp]],
+    min_members_required: int = 1,
 ) -> tuple[pd.DataFrame, dict[str, dict[str, Any]]]:
     """Agrega miembros del ensamble exigiendo horas únicas, consecutivas y finitas.
 
-    - Bloque de 3 h: exige las 3 horas exactas ``[bt, bt+1h, bt+2h]``.
-    - Acumulado 36 h: exige 12 bloques completos = **36 horas únicas finitas**.
-    - Acumulado 48 h: exige 16 bloques completos = **48 horas únicas finitas**.
+    Convención Open-Meteo (precipitación acumulada etiquetada al FINAL de la hora):
+    - Un dato marcado ``03:00 UTC`` corresponde al intervalo físico ``02:00–03:00 UTC``.
+    - Por tanto, un bloque ``[bt, bt+3h)`` consume exactamente las marcas
+      ``bt+1h``, ``bt+2h`` y ``bt+3h``.
+    - Acumulado 36 h: exige los 12 bloques canónicos consecutivos = **36 horas únicas finitas**.
+    - Acumulado 48 h: exige los 16 bloques canónicos consecutivos = **48 horas únicas finitas**.
     """
     if ens_df_h is None or ens_df_h.empty or "members_json" not in ens_df_h.columns:
         return pd.DataFrame(), {}
@@ -102,44 +106,43 @@ def _aggregate_ensemble_3h_and_cum(
     if tmp["time"].dt.tz is not None:
         tmp["time"] = tmp["time"].dt.tz_convert(None)
     tmp["time"] = tmp["time"].dt.floor("h")
-    tmp["block_time"] = tmp["time"].dt.floor("3h")
+    # Assign end-of-hour accumulation label to its physical 3h block start:
+    # 01, 02, 03 -> (time - 1h) = 00, 01, 02 -> block 00:00
+    tmp["block_time"] = (tmp["time"] - pd.Timedelta(hours=1)).dt.floor("3h")
     tmp["station_id"] = tmp["unit_id"].astype(str)
-    # Deduplicate by (station_id, hour) keeping first valid row
     tmp = tmp.drop_duplicates(subset=["station_id", "time"], keep="first")
 
     rows_3h: list[dict[str, Any]] = []
     cum_by_unit: dict[str, dict[str, Any]] = {}
 
     for sid, grp_u in tmp.groupby("station_id", sort=False):
-        target_bts = sorted(future_blocks_by_unit.get(str(sid), []))
-        bts_36 = target_bts[:12]
-        bts_48 = target_bts[:16]
+        raw_bts = sorted(set(future_blocks_by_unit.get(str(sid), [])))
+        bts_36 = raw_bts[:12]
+        bts_48 = raw_bts[:16]
 
         block_cum_map: dict[pd.Timestamp, np.ndarray] = {}
         hour_count_by_block: dict[pd.Timestamp, int] = {}
         for bt, grp in grp_u.groupby("block_time", sort=False):
-            expected_hrs = {bt + pd.Timedelta(hours=h) for h in range(3)}
+            expected_hrs = {bt + pd.Timedelta(hours=h) for h in (1, 2, 3)}
             present_hrs = set(grp["time"])
             hour_count_by_block[bt] = len(expected_hrs & present_hrs)
             if not expected_hrs.issubset(present_hrs):
-                continue  # Incomplete 3h block -> never treat as valid 3h sum
+                continue
             grp_sorted = grp[grp["time"].isin(expected_hrs)].sort_values("time")
             try:
                 raw_lists = [json.loads(mj) for mj in grp_sorted["members_json"]]
-                # Require identical non-empty member count and all finite values
                 lens = {len(r) for r in raw_lists}
                 if len(lens) != 1:
                     continue
                 n_m = next(iter(lens))
-                if n_m == 0:
+                if n_m < min_members_required:
                     continue
                 arr = np.array(
                     [[np.nan if v is None else float(v) for v in r] for r in raw_lists],
                     dtype=float,
                 )
-                # Keep only members finite across all 3 hours of the block
                 finite_cols = np.all(np.isfinite(arr), axis=0)
-                if not finite_cols.any():
+                if int(finite_cols.sum()) < min_members_required:
                     continue
                 stats = compute_cumulative_from_member_matrix(arr[:, finite_cols])
                 if stats is None:
@@ -168,13 +171,19 @@ def _aggregate_ensemble_3h_and_cum(
         for label, bt_list, req_blocks in (("36h", bts_36, 12), ("48h", bts_48, 16)):
             if len(bt_list) < req_blocks:
                 continue
-            if not all(bt in block_cum_map for bt in bt_list):
+            # Enforce exact consecutive canonical 3h sequence (no gaps or duplicates!)
+            canonical = [bt_list[0] + pd.Timedelta(hours=3 * i) for i in range(req_blocks)]
+            if bt_list != canonical:
                 continue
-            vecs = [block_cum_map[bt] for bt in bt_list]
+            if not all(bt in block_cum_map for bt in canonical):
+                continue
+            vecs = [block_cum_map[bt] for bt in canonical]
             lens_m = {len(v) for v in vecs}
             if len(lens_m) != 1:
                 continue
             n_m_valid = next(iter(lens_m))
+            if n_m_valid < min_members_required:
+                continue
             mat_b = np.vstack(vecs)
             c_stats = compute_cumulative_from_member_matrix(mat_b)
             if c_stats is not None:
@@ -469,10 +478,23 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
         "summary": df_sum.to_dict(orient="records"),
         "series": unit_series,
     }
-    for fname in ("live_forecast_48h_v14.json", "live_forecast_36h_v12.json"):
-        (ROOT / "outputs" / fname).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    def _sanitize_json(obj: Any) -> Any:
+        if isinstance(obj, float):
+            return obj if np.isfinite(obj) else None
+        if isinstance(obj, dict):
+            return {k: _sanitize_json(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_sanitize_json(v) for v in obj]
+        return obj
 
-    print(f"OK: Lima-Rain v1.4-FCST en vivo ({len(rows_summary)} unidades) | ens_degraded={ens_degraded}")
+    payload = _sanitize_json(payload)
+    for fname in ("live_forecast_48h_v14.json", "live_forecast_36h_v12.json"):
+        (ROOT / "outputs" / fname).write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False),
+            encoding="utf-8",
+        )
+
+    print(f"OK: Lima-Rain v1.4-FCST en vivo ({len(rows_summary)} unidades) | units_complete_48h={units_complete_48h}/{len(rows_summary)} | ens_degraded={ens_degraded}")
     print("Alertas:", payload["alert_counts"])
     print("\n=== TOP 8 QUEBRADAS (v1.4-FCST, 48 h exactos) ===")
     print(

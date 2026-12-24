@@ -131,7 +131,10 @@ def main() -> None:
     payload = {
         "model_version": fc.get("model_version", "v1.3-FCST"),
         "ens_fused": bool(fc.get("ens_fused", False)),
+        "ens_degraded": bool(fc.get("ens_degraded", not fc.get("ens_fused", False))),
         "ens_members": int(fc.get("ens_members", 0) or 0),
+        "units_total": int(fc.get("units_total", 68) or 68),
+        "units_complete_48h": int(fc.get("units_complete_48h", 0) or 0),
         "nowcast_boosted": fc.get("nowcast_boosted_quebradas", []),
         "live_verification": live_ver,
         "horizon_h": horizon_h,
@@ -686,9 +689,9 @@ def main() -> None:
         svg.innerHTML = out;
         document.getElementById('hyeto-note').textContent = obj.note || '';
 
-        // Strictly calculated analysis (A03: NO sum of marginal P90s!)
+        // Strictly calculated analysis (A03: NO sum of marginal P90s; reuse card NWP total!)
         const p90 = series.map(x => x[0]), p50 = series.map(x => x[1]), nwp = series.map(x => x[2]), p05 = series.map(x => x[3]), p20 = series.map(x => x[4]);
-        const sumNwp = nwp.reduce((a, b) => a + b, 0);
+        const sumNwp = (obj.nwp_cum != null && !Number.isNaN(Number(obj.nwp_cum))) ? Number(obj.nwp_cum) : nwp.reduce((a, b) => a + b, 0);
         const max90 = Math.max(...p90, 0), pk = p90.indexOf(max90);
         const max05 = Math.max(...p05, 0), max20 = Math.max(...p20, 0);
         const p90Cum = (obj.p90_cum != null && !Number.isNaN(Number(obj.p90_cum))) ? Number(obj.p90_cum) : null;
@@ -735,6 +738,7 @@ def main() -> None:
           note: `Serie interpolada (IDW, k=4) desde las 68 unidades v1.4-FCST. EMA más cercana: ${{h.ema}}. P90 H3 es interpolado (no cuantil local validado).`,
           is_idw: true,
           p90_cum: h.p90,
+          nwp_cum: h.nwp,
           tb: h.tb,
           s: h.s,
         }});
@@ -753,6 +757,7 @@ def main() -> None:
           ],
           note: 'Pronóstico directo v1.4-FCST (Tweedie regional + cuantiles exactos de ensamble 102m + GOES-19 ΔTb/Δt).',
           p90_cum: q.p90_48,
+          nwp_cum: q.nwp_48,
           tb: q.tb,
           s: q.s,
         }});
@@ -771,6 +776,7 @@ def main() -> None:
           ],
           note: 'Pronóstico directo v1.4-FCST para el centroide oficial del distrito.',
           p90_cum: dd.p90_48,
+          nwp_cum: dd.nwp_48,
           tb: null,
           s: dd.s,
         }});
@@ -937,7 +943,13 @@ def main() -> None:
       // Populate Anexo tables
       const ver = D.live_verification || {{}};
       const vm = ver.metrics || {{}};
-      const ensTxt = D.ens_fused ? `Ensamble validado (${{D.ens_members}} miembros)` : 'MODO DEGRADADO (P90 acumulado = N/D)';
+      const uTot = D.units_total ?? 68;
+      const uOk = D.units_complete_48h ?? 0;
+      const ensTxt = uOk === uTot
+        ? `Ensamble completo 48/48 h (${{uOk}}/${{uTot}} unidades · ${{D.ens_members}} miembros)`
+        : (uOk > 0
+          ? `Cobertura parcial 48 h (${{uOk}}/${{uTot}} unidades completas · ${{D.ens_members}} miembros detectados)`
+          : `P90 48 h no disponible (0/${{uTot}} unidades completas · ${{D.ens_members}} miembros detectados; bloques de 3 h activos)`);
       const nArch = ver.archive_rows ?? ver.archive_entries ?? 0;
       const nObs = ver.obs_rows ?? ver.obs_entries ?? 0;
       const nPairs = vm.n_verified_pairs ?? 0;

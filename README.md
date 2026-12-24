@@ -10,7 +10,7 @@ Sistema experimental de posprocesamiento estadístico (MOS), fusión de ensamble
 | Workflow | Frecuencia | Función |
 |---|---|---|
 | `.github/workflows/refresh.yml` | **3×/día** (`05:00`, `13:00`, `21:00 PET`) | Pruebas unitarias (`tests/test_v14_core.py`), GOES-19 `ΔTb/Δt`, inferencia `v1.4` + ensamble 102m, verificación estricta `3/3 h`, malla H3 con confianza territorial, dashboard HTML y alertas deduplicadas opcionales. |
-| `.github/workflows/ingest_obs.yml` | **Horaria** (minuto 15 UTC) | Ingesta ligera de observaciones oficiales SENAMHI (1 llamada API/hora = `24/1,000` cuota diaria) para completar bloques reales de `3/3 h` sin rellenar faltantes con ceros. |
+| `.github/workflows/ingest_obs.yml` | **Horaria** (minuto 15 UTC) | Ingesta ligera de observaciones oficiales SENAMHI (`~27` llamadas API por captura: 1 listado + ~23 estaciones + 3 grupos de avisos; proyección `~729/1,000` llamadas/día sin caché compartida) para completar bloques reales de `3/3 h` sin rellenar faltantes con ceros. |
 
 ## Características principales (`v1.4-FCST`)
 

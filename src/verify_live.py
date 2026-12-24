@@ -314,7 +314,9 @@ def main() -> None:
 
     # 1. Registrar observaciones reales SENAMHI usando hora REAL de medición
     obs_rows = _load_jsonl_any(OBS_LOG_GZ_PATH, LEGACY_OBS_LOG_PATH)
-    obs_keys = {(str(r.get("sid")), str(r.get("obs_hour_utc"))) for r in obs_rows}
+    obs_map: dict[tuple[str, str], dict[str, Any]] = {
+        (str(r.get("sid")), str(r.get("obs_hour_utc"))): r for r in obs_rows
+    }
     fetched_utc = snap.get("fetched_at_utc") or now.strftime("%Y-%m-%dT%H:%M:%SZ")
     new_obs = 0
     for s in snap.get("stations", []):
@@ -325,8 +327,6 @@ def main() -> None:
         obs_time_utc, time_src = parse_senamhi_obs_time_utc(s, fetched_utc)
         obs_hour_utc = obs_time_utc[:13] + ":00:00Z"
         k = (sid, obs_hour_utc)
-        if k in obs_keys:
-            continue
         pp_f = float(pp)
         if sid in EXCLUDED_STUCK_GAUGES:
             qc_status = "excluded_stuck"
@@ -336,24 +336,26 @@ def main() -> None:
             qc_status = "diagnostic_fallback_time"
         else:
             qc_status = "ok"
-        obs_rows.append(
-            {
-                "sid": sid,
-                "name": s.get("name"),
-                "lat": float(s["latitude"]),
-                "lon": float(s["longitude"]),
-                "elev_m": float(s["altitude"]) if s.get("altitude") is not None else None,
-                "obs_time_utc": obs_time_utc,
-                "obs_hour_utc": obs_hour_utc,
-                "obs_time_source": time_src,
-                "fetched_at_utc": fetched_utc,
-                "rain_mmh": pp_f,
-                "qc_status": qc_status,
-            }
-        )
-        obs_keys.add(k)
-        new_obs += 1
-    obs_rows = _save_jsonl_gz(OBS_LOG_GZ_PATH, obs_rows, cutoff_iso, "obs_hour_utc")
+        existing = obs_map.get(k)
+        if existing is not None:
+            if not (qc_status == "ok" and existing.get("qc_status") != "ok"):
+                continue
+        else:
+            new_obs += 1
+        obs_map[k] = {
+            "sid": sid,
+            "name": s.get("name"),
+            "lat": float(s["latitude"]),
+            "lon": float(s["longitude"]),
+            "elev_m": float(s["altitude"]) if s.get("altitude") is not None else None,
+            "obs_time_utc": obs_time_utc,
+            "obs_hour_utc": obs_hour_utc,
+            "obs_time_source": time_src,
+            "fetched_at_utc": fetched_utc,
+            "rain_mmh": pp_f,
+            "qc_status": qc_status,
+        }
+    obs_rows = _save_jsonl_gz(OBS_LOG_GZ_PATH, list(obs_map.values()), cutoff_iso, "obs_hour_utc")
 
     # 2. Archivar los 16 bloques (48 h) para las 68 unidades oficiales
     fc_rows = _load_jsonl_any(ARCHIVE_GZ_PATH, LEGACY_ARCHIVE_PATH)

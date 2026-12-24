@@ -153,13 +153,17 @@ def main(res: int = 7) -> None:
     # 6. Live SENAMHI EMAs
     snap = json.loads((ROOT / "outputs" / "senamhi_live_snapshot.json").read_text(encoding="utf-8"))
     EXCLUDED_STUCK = {"111286", "472A0766"}
-    emas = [
-        s for s in snap["stations"]
-        if str(s.get("stationId")) not in EXCLUDED_STUCK
-        and s.get("latitude") is not None
-        and s.get("longitude") is not None
-        and s.get("rain_mmh") is not None
-    ]
+    def _valid_ema(s: dict[str, Any]) -> bool:
+        if str(s.get("stationId")) in EXCLUDED_STUCK:
+            return False
+        if s.get("latitude") is None or s.get("longitude") is None or s.get("rain_mmh") is None:
+            return False
+        try:
+            v = float(s["rain_mmh"])
+            return math.isfinite(v) and v >= 0.0
+        except Exception:
+            return False
+    emas = [s for s in snap["stations"] if _valid_ema(s)]
 
     # Pre-index district polygons for fast labeling
     d50_records = [(str(r.NOMBDIST), r.geometry) for r in d50.itertuples(index=False)]
@@ -235,6 +239,7 @@ def main(res: int = 7) -> None:
         pu_n = int(puentes_cnt.get(cid, 0))
         ens_degraded = bool(fc.get("ens_degraded", not fc.get("ens_fused", True)))
 
+        hex_degraded = p90 is None
         if emas:
             em_d = [(haversine_km(clat, clon, float(e["latitude"]), float(e["longitude"])), e) for e in emas]
             em_d.sort(key=lambda x: x[0])
@@ -248,13 +253,13 @@ def main(res: int = 7) -> None:
             reasons = [f"EMA válida a {near_d:.1f} km"]
             if elev_gap is not None:
                 reasons.append(f"Δalt {elev_gap:.0f} m")
-            if ens_degraded:
-                reasons.append("ensamble degradado")
+            if hex_degraded:
+                reasons.append("sin P90 48h en vecinos")
             if near_d > 25.0:
                 conf_lvl = "BAJA"
-            elif near_d <= 8.0 and (elev_gap is None or elev_gap <= 300.0) and not ens_degraded:
+            elif near_d <= 8.0 and (elev_gap is None or elev_gap <= 300.0) and not hex_degraded:
                 conf_lvl = "ALTA"
-            elif near_d <= 15.0 and (elev_gap is None or elev_gap <= 600.0) and not ens_degraded:
+            elif near_d <= 15.0 and (elev_gap is None or elev_gap <= 600.0) and not hex_degraded:
                 conf_lvl = "MEDIA"
             else:
                 conf_lvl = "BAJA"
