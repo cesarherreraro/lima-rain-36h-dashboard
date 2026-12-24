@@ -62,6 +62,7 @@ def test_m02_evaluate_pairs_excludes_partial_and_incomplete() -> None:
     fc_rows = [
         # Complete valid block
         {
+            "run_id": "v14-test",
             "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
             "valid_start_utc": "2026-12-23T18:00:00Z", "horizon_h": 3.0,
             "horizon_bucket": horizon_bucket_label(3.0), "is_partial_block": False,
@@ -69,6 +70,7 @@ def test_m02_evaluate_pairs_excludes_partial_and_incomplete() -> None:
         },
         # Partial block (must be excluded)
         {
+            "run_id": "v14-test",
             "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
             "valid_start_utc": "2026-12-23T18:00:00Z", "horizon_h": 0.0,
             "horizon_bucket": "0-3h", "is_partial_block": True,
@@ -76,6 +78,7 @@ def test_m02_evaluate_pairs_excludes_partial_and_incomplete() -> None:
         },
         # Incomplete obs block (must be excluded from primary eval)
         {
+            "run_id": "v14-test",
             "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
             "valid_start_utc": "2026-12-23T15:00:00Z", "horizon_h": 0.0,
             "horizon_bucket": "0-3h", "is_partial_block": False,
@@ -197,6 +200,7 @@ def test_audit4_open_meteo_boundary_pulse_and_canonical_gap() -> None:
 
 def test_audit3_legacy_partial_and_missing_obs_source() -> None:
     fc_rows = [{
+        "run_id": "v14-test",
         "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
         "init_utc": "2026-12-23T23:28:55Z", "valid_start_utc": "2026-12-23T21:00:00Z",
         "p05": 0.5, "p50": 1.0, "p90": 3.0, "nwp": 1.5,
@@ -277,6 +281,42 @@ def test_audit4_notify_per_channel_retry_and_downgrade_retrigger() -> None:
         assert r3["delivered"] and r3["escalated"] == 1 and len(sent_urls) == 1
 
 
+def test_audit5_a13_75_50_25_and_legacy_exclusion() -> None:
+    import json
+    import pandas as pd
+    from run_live_v14 import _aggregate_ensemble_3h_and_cum
+    t0 = pd.Timestamp("2026-12-24 00:00:00")
+    bts = [t0 + pd.Timedelta(hours=3 * i) for i in range(16)]
+    # Proposal exact synthetic case: 4 members A=[0,0], B=[0.3,0.3], C=[0.5,0], D=[0,0.5]
+    # All other 14 blocks dry (0.0). Label end-of-hour: 01..48 UTC
+    rows = []
+    for h in range(1, 49):
+        if h == 1:
+            arr = [0.0, 0.3, 0.5, 0.0]
+        elif h == 4:
+            arr = [0.0, 0.3, 0.0, 0.5]
+        else:
+            arr = [0.0, 0.0, 0.0, 0.0]
+        rows.append({"time": t0 + pd.Timedelta(hours=h), "unit_id": "Q01", "members_json": json.dumps(arr)})
+    r3, c = _aggregate_ensemble_3h_and_cum(pd.DataFrame(rows), {"Q01": bts}, min_members_required=1)
+    assert abs(c["Q01"]["48h"]["prob_05"] - 0.75) < 1e-6, "Expected 75% total >=0.5mm"
+    assert abs(c["Q01"]["48h"]["prob_any_block_05"] - 0.50) < 1e-6, "Expected 50% any block >=0.5mm"
+    assert abs(float(r3["ens_prob_05"].max()) - 0.25) < 1e-6, "Expected 25% max single block >=0.5mm"
+
+    # Legacy forecast row without run_id must be excluded from current v1.4 metrics
+    fc_leg = [{
+        "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
+        "init_utc": "2026-12-23T23:00:00Z", "valid_start_utc": "2026-12-24T00:00:00Z",
+        "p05": 0.1, "p50": 0.0, "p90": 0.5, "nwp": 0.0,
+    }]
+    obs_ok = [
+        {"sid": "112181", "obs_hour_utc": f"2026-12-24T0{h}:00:00Z", "rain_mmh": 0.0, "obs_time_source": "station", "qc_status": "ok"}
+        for h in range(3)
+    ]
+    res = evaluate_pairs(fc_leg, obs_ok, now_utc=datetime(2026, 12, 24, 5, 0, tzinfo=timezone.utc))
+    assert res["n_verified_pairs"] == 0 and res["n_legacy_rows_excluded"] == 1
+
+
 if __name__ == "__main__":
     test_m01_parse_station_pet_to_utc()
     test_m01_exact_3h_sum_example()
@@ -291,4 +331,5 @@ if __name__ == "__main__":
     test_audit3_legacy_partial_and_missing_obs_source()
     test_audit3_notify_alerts_retry_on_500_and_batches()
     test_audit4_notify_per_channel_retry_and_downgrade_retrigger()
-    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 04 PASARON (13/13)")
+    test_audit5_a13_75_50_25_and_legacy_exclusion()
+    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 05 PASARON (14/14)")

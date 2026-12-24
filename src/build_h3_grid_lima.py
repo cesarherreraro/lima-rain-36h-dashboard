@@ -208,11 +208,10 @@ def main(res: int = 7) -> None:
             p90 = round(sum(w * v for w, v in valid_p90), 2)
         else:
             p90 = None
-        p05 = round(sum(w * p["p05"] for w, p in wts), 1)
-        p20 = round(sum(w * p["p20"] for w, p in wts), 1)
-        nwp = round(sum(w * p["nwp"] for w, p in wts), 2)
-
         series_3h = []
+        raw_p05_list = []
+        raw_p20_list = []
+        raw_nwp_sum = 0.0
         for bi in range(n_blocks):
             bp90 = bp50 = bnwp = bp05 = bp20 = 0.0
             for w, p in wts:
@@ -224,7 +223,17 @@ def main(res: int = 7) -> None:
                     bnwp += w * float(b.get("nwp", 0.0))
                     bp05 += w * float(b.get("p05", 0.0)) * 100.0
                     bp20 += w * float(b.get("p20", 0.0)) * 100.0
-            series_3h.append([round(bp90, 2), round(bp50, 2), round(bnwp, 2), round(bp05, 1), round(bp20, 1)])
+            rp05 = round(bp05, 1)
+            rp20 = round(bp20, 1)
+            raw_p05_list.append(rp05)
+            raw_p20_list.append(rp20)
+            raw_nwp_sum += bnwp
+            series_3h.append([round(bp90, 2), round(bp50, 2), round(bnwp, 2), rp05, rp20])
+
+        # Derive card maxima directly from common series_3h (fixes 649/873 Audit #5 mismatch!)
+        p05 = max(raw_p05_list) if raw_p05_list else 0.0
+        p20 = max(raw_p20_list) if raw_p20_list else 0.0
+        nwp = round(raw_nwp_sum, 2)
 
         # GOES-19 real ~2km Tb_min (°C)
         if cid in g19_cell_vals:

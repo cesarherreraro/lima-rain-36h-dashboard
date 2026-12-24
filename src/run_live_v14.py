@@ -187,6 +187,10 @@ def _aggregate_ensemble_3h_and_cum(
             mat_b = np.vstack(vecs)
             c_stats = compute_cumulative_from_member_matrix(mat_b)
             if c_stats is not None:
+                # A13: fraction of complete member trajectories with >=1 block reaching threshold
+                max_per_member = np.max(np.maximum(mat_b, 0.0), axis=0)
+                c_stats["prob_any_block_05"] = float(np.mean(max_per_member >= 0.5))
+                c_stats["prob_any_block_20"] = float(np.mean(max_per_member >= 2.0))
                 c_stats["n_blocks_covered"] = float(len(vecs))
                 c_stats["n_hours_covered"] = float(len(vecs) * 3)
                 c_stats["n_members_valid"] = float(n_m_valid)
@@ -263,7 +267,9 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
         str(sid): list(g.sort_values("block_time")["block_time"])
         for sid, g in future.groupby("station_id")
     }
-    ens_3h, ens_cum_by_unit = _aggregate_ensemble_3h_and_cum(ens_df_h, future_blocks_by_unit)
+    ens_3h, ens_cum_by_unit = _aggregate_ensemble_3h_and_cum(
+        ens_df_h, future_blocks_by_unit, min_members_required=20
+    )
     ens_fused = not ens_3h.empty
     ens_degraded = not ens_fused
     if ens_fused:
@@ -357,6 +363,10 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
         cum_p90_48 = round(c48["p90"], 2) if (c48 and ens_fused) else None
         cum_p95_48 = round(c48["p95"], 2) if (c48 and ens_fused) else None
         cum_ens_std_48 = round(c48["std"], 2) if (c48 and ens_fused) else None
+        # A13: cumulative horizon probabilities (0-1 scale)
+        p_tot_05_36 = round(c36["prob_05"], 4) if (c36 and ens_fused) else None
+        p_tot_05_48 = round(c48["prob_05"], 4) if (c48 and ens_fused) else None
+        p_any_05_48 = round(c48["prob_any_block_05"], 4) if (c48 and ens_fused) else None
         if c48 and ens_fused:
             q_mode = "ensemble_complete_48h"
         elif c36 and ens_fused:
@@ -392,6 +402,9 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
                 "cum_p90_48h_mm": cum_p90_48,
                 "cum_p95_48h_mm": cum_p95_48,
                 "cum_ens_std_48h_mm": cum_ens_std_48,
+                "ens_prob_total_ge_05_36h": p_tot_05_36,
+                "ens_prob_total_ge_05_48h": p_tot_05_48,
+                "ens_prob_any_block_ge_05_48h": p_any_05_48,
                 "ens_hours_36": hrs_36,
                 "ens_hours_48": hrs_48,
                 "ens_members_valid": mem_valid,

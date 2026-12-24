@@ -72,7 +72,10 @@ def main() -> None:
                 "alert": r.get("alert_v12", "VERDE"),
                 "p05": float(r.get("max_p_rain_05_pct", 0)),
                 "p20": float(r.get("max_p_heavy_20_pct", 0)),
+                "p50_48": float(r["cum_p50_48h_mm"]) if r.get("cum_p50_48h_mm") is not None else None,
                 "p90_48": float(r["cum_p90_48h_mm"]) if r.get("cum_p90_48h_mm") is not None else None,
+                "p_tot_05_48": float(r["ens_prob_total_ge_05_48h"]) if r.get("ens_prob_total_ge_05_48h") is not None else None,
+                "p_any_05_48": float(r["ens_prob_any_block_ge_05_48h"]) if r.get("ens_prob_any_block_ge_05_48h") is not None else None,
                 "nwp_48": float(r.get("cum_nwp_48h_mm", r.get("cum_nwp_36h_mm") or 0)),
                 "tb": g_match["tb_min_c"] if g_match else None,
                 "s": [
@@ -99,7 +102,10 @@ def main() -> None:
             "alert": r.get("alert_v12", "VERDE"),
             "p05": float(r.get("max_p_rain_05_pct", 0)),
             "p20": float(r.get("max_p_heavy_20_pct", 0)),
+            "p50_48": float(r["cum_p50_48h_mm"]) if r.get("cum_p50_48h_mm") is not None else None,
             "p90_48": float(r["cum_p90_48h_mm"]) if r.get("cum_p90_48h_mm") is not None else None,
+            "p_tot_05_48": float(r["ens_prob_total_ge_05_48h"]) if r.get("ens_prob_total_ge_05_48h") is not None else None,
+            "p_any_05_48": float(r["ens_prob_any_block_ge_05_48h"]) if r.get("ens_prob_any_block_ge_05_48h") is not None else None,
             "nwp_48": float(r["cum_nwp_48h_mm"]) if r.get("cum_nwp_48h_mm") is not None else 0.0,
             "s": [
                 [
@@ -145,6 +151,7 @@ def main() -> None:
         "generated_utc": fc["generated_utc"],
         "alert_counts": fc["alert_counts"],
         "labels_pet": h3_bundle.get("labels_pet", []),
+        "block_times_utc": [b["time_utc"] for b in sample_blks],
         "d50_gj": d50_gj,
         "dist_data": dist_data,
         "quebradas": quebradas,
@@ -367,7 +374,7 @@ def main() -> None:
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white">Lima-Rain {horizon_h}h</h1>
-          <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.4 · Tweedie regional · Ensamble exacto · Confianza H3</span>
+          <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.4 · Tweedie regional · Ensamble 102m · Representatividad H3</span>
         </div>
         <p id="hdr-sub" class="text-xs text-[#93a4bd] mt-0.5 leading-snug"></p>
       </div>
@@ -429,6 +436,19 @@ def main() -> None:
         <div id="insp-header" class="pb-3 border-b border-[#233047]"></div>
         <div id="insp-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
 
+        <!-- A12: Interpretación ciudadana (antes del gráfico, lenguaje claro) -->
+        <div id="citizen-card" class="rounded-lg border border-sky-500/30 bg-[#0d1729] p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-sky-300">Interpretación ciudadana</span>
+            <div class="flex items-center gap-1" role="group" aria-label="Periodo de lectura ciudadana">
+              <button type="button" class="btn-seg" data-cz-period="48h" aria-pressed="true">48 h</button>
+              <button type="button" class="btn-seg" data-cz-period="hoy" aria-pressed="false">Hoy</button>
+              <button type="button" class="btn-seg" data-cz-period="manana" aria-pressed="false">Mañana</button>
+            </div>
+          </div>
+          <div id="citizen-body" class="text-xs text-[#dbe6f5] leading-relaxed space-y-1.5"></div>
+        </div>
+
         <div class="space-y-2 flex-1 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-[11px] font-semibold uppercase tracking-wider text-[#93a4bd]">
@@ -440,9 +460,27 @@ def main() -> None:
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2 rounded-sm inline-block bg-blue-500"></span>P50</span>
             </div>
           </div>
+          <p class="sm:hidden text-[10.5px] text-sky-300/80 text-center">← Desliza el gráfico para ver los 16 tramos →</p>
           <div class="rounded-lg border border-[#233047] bg-[#0a101d] p-2.5 overflow-x-auto">
             <svg id="hyeto-svg" viewBox="0 0 540 235" class="w-full h-auto block min-w-[430px]"></svg>
           </div>
+          <details class="rounded-lg border border-[#233047] bg-[#0d1524] overflow-hidden">
+            <summary class="cursor-pointer px-3 py-1.5 text-[11px] font-medium text-[#93a4bd] hover:text-white">Ver tabla accesible de los {len(sample_blks)} tramos (PET)</summary>
+            <div class="overflow-x-auto max-h-48 overflow-y-auto px-3 pb-2">
+              <table class="w-full text-[11px] border-collapse tabular" id="hyeto-table">
+                <thead class="sticky top-0 bg-[#0d1524]">
+                  <tr class="text-left text-[#93a4bd] border-b border-[#233047]">
+                    <th class="py-1 pr-2">Tramo (PET)</th>
+                    <th class="py-1 px-1.5 text-right">P(≥0.5)</th>
+                    <th class="py-1 px-1.5 text-right">P50</th>
+                    <th class="py-1 px-1.5 text-right">P90</th>
+                    <th class="py-1 pl-1.5 text-right">NWP</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
           <p id="hyeto-note" class="text-[11px] text-[#93a4bd] leading-snug"></p>
         </div>
 
@@ -719,12 +757,106 @@ def main() -> None:
         }}
         document.getElementById('hyeto-analysis').innerHTML =
           `<div class="kpi-label mb-1">Análisis calculado del gráfico</div>` + bullets.join('<br>');
+
+        // Populate accessible 16-row table
+        const htBody = document.querySelector('#hyeto-table tbody');
+        if (htBody) {{
+          htBody.innerHTML = series.map((x, idx) => {{
+            const tIso = (D.block_times_utc || [])[idx];
+            const winLbl = tIso ? `${{fmtPET(tIso)}} → ${{fmtPET(new Date(new Date(tIso).getTime() + 3*3600000).toISOString()).slice(-5)}}` : (labels[idx] || `B${{idx+1}}`);
+            return `<tr class="border-b border-[#1c283d]"><td class="py-1 pr-2 whitespace-nowrap">${{winLbl}}</td><td class="py-1 px-1.5 text-right">${{x[3].toFixed(1)}}%</td><td class="py-1 px-1.5 text-right">${{x[1].toFixed(2)}}</td><td class="py-1 px-1.5 text-right">${{x[0].toFixed(2)}}</td><td class="py-1 pl-1.5 text-right">${{x[2].toFixed(2)}}</td></tr>`;
+          }}).join('');
+        }}
+        lastUnifiedObj = obj;
+        renderCitizenSummary(obj, czPeriod);
       }}
+
+      let czPeriod = '48h';
+      let lastUnifiedObj = null;
+      const petDateFmt = new Intl.DateTimeFormat('en-CA', {{ timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }});
+      const petHourFmt = new Intl.DateTimeFormat('es-PE', {{ timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false }});
+      const petDayLabel = new Intl.DateTimeFormat('es-PE', {{ timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long' }});
+      function fmtRangePET(startIso) {{
+        const d0 = new Date(startIso);
+        const d1 = new Date(d0.getTime() + 3 * 3600000);
+        const crosses = petDateFmt.format(d0) !== petDateFmt.format(d1);
+        return `${{petHourFmt.format(d0)}} a ${{petHourFmt.format(d1)}}${{crosses ? ' (cruza medianoche)' : ''}}`;
+      }}
+      function renderCitizenSummary(obj, period) {{
+        const el = document.getElementById('citizen-body');
+        if (!el || !obj) return;
+        const times = D.block_times_utc || [];
+        const series = obj.s || [];
+        const refNow = new Date(D.generated_utc || Date.now());
+        const todayStr = petDateFmt.format(refNow);
+        const tomDate = new Date(refNow.getTime() + 24 * 3600000);
+        const tomStr = petDateFmt.format(tomDate);
+        const rows = series.map((x, idx) => {{
+          const tIso = times[idx];
+          const dt = tIso ? new Date(tIso) : null;
+          const dStr = dt ? petDateFmt.format(dt) : '';
+          return {{ idx, tIso, dStr, p90: x[0], p50: x[1], nwp: x[2], p05: x[3], p20: x[4] }};
+        }});
+        let sel = rows;
+        let perLbl = `próximas ${{D.horizon_h}} horas`;
+        if (period === 'hoy') {{
+          sel = rows.filter(r => r.dStr === todayStr);
+          perLbl = `hoy (${{petDayLabel.format(refNow)}})`;
+        }} else if (period === 'manana') {{
+          sel = rows.filter(r => r.dStr === tomStr);
+          perLbl = `mañana (${{petDayLabel.format(tomDate)}})`;
+        }}
+        if (!sel.length) {{
+          el.innerHTML = `<p class="text-[#93a4bd]">Sin tramos completos de 3 h para ${{perLbl}} en esta emisión.</p>`;
+          return;
+        }}
+        const maxP = Math.max(...sel.map(r => r.p05));
+        const tied = sel.filter(r => Math.abs(r.p05 - maxP) < 0.05);
+        const tiedTxt = tied.slice(0, 3).map(r => r.tIso ? fmtRangePET(r.tIso) : `B${{r.idx+1}}`).join(' y ');
+        const lvlWord = maxP >= 50 ? 'probabilidad alta' : (maxP >= 25 ? 'probabilidad moderada' : (maxP >= 10 ? 'probabilidad baja' : 'poca probabilidad'));
+        const partNote = (period !== '48h' && sel.length < 8) ? ` <span class="text-[#93a4bd]">(${{sel.length * 3}} h disponibles en este día).</span>` : '';
+        const rainLine = `<p><b>${{obj.title}} · ${{perLbl}}:</b> El modelo estima <b>${{lvlWord}}</b> de alcanzar 0,5 mm en cada tramo de 3 h (máximo <b>${{maxP.toFixed(1)}}%</b>${{tied.length > 1 ? ` en ${{tied.length}} tramos:` : ''}} de <b>${{tiedTxt}}</b>).${{partNote}} Puede haber garúa por debajo de ese umbral.</p>`;
+
+        // Amount line: use same-source ensemble P50/P90 for 48h direct units; clearly label interpolated H3 or partial days
+        let amtLine = '';
+        if (period === '48h') {{
+          if (obj.p50_cum != null && obj.p90_cum != null && !obj.is_idw) {{
+            amtLine = `<p><b>¿Cuánto podría acumularse en 48 h?</b> Estimación central del ensamble (P50): <b>${{obj.p50_cum.toFixed(2)}} mm</b>; escenario más lluvioso (P90): <b>${{obj.p90_cum.toFixed(2)}} mm</b>. No es un máximo físico ni una garantía.</p>`;
+          }} else if (obj.p90_cum != null && obj.is_idw) {{
+            amtLine = `<p><b>¿Cuánto podría acumularse en 48 h?</b> Escenario lluvioso estimado (P90 interpolado IDW): <b>${{obj.p90_cum.toFixed(2)}} mm</b>. <span class="text-[#93a4bd]">Valor zonal interpolado; la cantidad es incierta.</span></p>`;
+          }} else {{
+            amtLine = `<p><b>¿Cuánto podría acumularse en 48 h?</b> <b>N/D</b> (ensamble incompleto o en modo degradado).</p>`;
+          }}
+        }} else {{
+          const maxBlk90 = Math.max(...sel.map(r => r.p90));
+          const maxBlkPk = sel.find(r => r.p90 === maxBlk90);
+          amtLine = `<p><b>Tramo con mayor lámina estimada:</b> ${{maxBlkPk && maxBlkPk.tIso ? fmtRangePET(maxBlkPk.tIso) : '—'}} (P90 por bloque: <b>${{maxBlk90.toFixed(2)}} mm/3h</b>). <span class="text-[#93a4bd]">Los acumulados diarios exactos requieren las horas originales.</span></p>`;
+        }}
+
+        // A13 cumulative probability line (48h)
+        let prob48Line = '';
+        if (obj.p_tot_05_48 != null && !obj.is_idw) {{
+          const pt = (obj.p_tot_05_48 * 100).toFixed(0);
+          const pa = obj.p_any_05_48 != null ? (obj.p_any_05_48 * 100).toFixed(0) : null;
+          prob48Line = `<p><b>Probabilidad en las 48 h completas:</b> <b>${{pt}}%</b> de acumular ≥ 0,5 mm en total` + (pa != null ? ` · <b>${{pa}}%</b> de que algún tramo de 3 h alcance ≥ 0,5 mm` : '') + ` <span class="text-[#93a4bd]">(frecuencia bruta del ensamble 102m, experimental).</span></p>`;
+        }} else {{
+          prob48Line = `<p><b>Probabilidad para las 48 h completas:</b> <span class="text-[#93a4bd]">${{obj.is_idw ? 'Aún sin dato zonal propio (consulta el distrito o quebrada directa).' : 'N/D en esta emisión.'}}</span></p>`;
+        }}
+        const metaLine = `<p class="text-[10.5px] text-[#93a4bd]">Actualizado ${{fmtPET(D.generated_utc)}} (hora de Lima) · ${{obj.is_idw ? 'Valor zonal interpolado' : 'Pronóstico directo'}} · Estimación experimental complementaria a SENAMHI.</p>`;
+        el.innerHTML = rainLine + amtLine + prob48Line + metaLine;
+      }}
+      document.querySelectorAll('[data-cz-period]').forEach(btn => {{
+        btn.addEventListener('click', () => {{
+          czPeriod = btn.dataset.czPeriod;
+          document.querySelectorAll('[data-cz-period]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+          if (lastUnifiedObj) renderCitizenSummary(lastUnifiedObj, czPeriod);
+        }});
+      }});
 
       const fmtP90 = (v) => (v == null || Number.isNaN(Number(v))) ? 'N/D (degradado)' : `${{Number(v).toFixed(2)}} mm`;
       function selectHex(h) {{
         setActiveFocus('');
-        const confTxt = h.conf ? `Confianza: ${{h.conf}} (${{h.conf_r || ''}})` : 'Confianza: N/D';
+        const confTxt = h.conf ? `Representatividad territorial: ${{h.conf}} (${{h.conf_r || ''}})` : 'Representatividad territorial: N/D';
         renderUnified({{
           kind: 'Hexágono H3',
           title: h.lbl,
@@ -737,7 +869,10 @@ def main() -> None:
           ],
           note: `Serie interpolada (IDW, k=4) desde las 68 unidades v1.4-FCST. EMA más cercana: ${{h.ema}}. P90 H3 es interpolado (no cuantil local validado).`,
           is_idw: true,
+          p50_cum: null,
           p90_cum: h.p90,
+          p_tot_05_48: null,
+          p_any_05_48: null,
           nwp_cum: h.nwp,
           tb: h.tb,
           s: h.s,
@@ -755,8 +890,11 @@ def main() -> None:
             ['Máx. P≥0.5', `${{q.p05.toFixed(1)}}%`],
             ['Máx. P≥2.0', `${{q.p20.toFixed(1)}}%`],
           ],
-          note: 'Pronóstico directo v1.4-FCST (Tweedie regional + cuantiles exactos de ensamble 102m + GOES-19 ΔTb/Δt).',
+          note: 'Pronóstico directo v1.4-FCST (Tweedie regional + cuantiles de ensamble 102m + GOES-19 ΔTb/Δt).',
+          p50_cum: q.p50_48,
           p90_cum: q.p90_48,
+          p_tot_05_48: q.p_tot_05_48,
+          p_any_05_48: q.p_any_05_48,
           nwp_cum: q.nwp_48,
           tb: q.tb,
           s: q.s,
@@ -775,7 +913,10 @@ def main() -> None:
             ['Máx. P≥2.0', `${{dd.p20.toFixed(1)}}%`],
           ],
           note: 'Pronóstico directo v1.4-FCST para el centroide oficial del distrito.',
+          p50_cum: dd.p50_48,
           p90_cum: dd.p90_48,
+          p_tot_05_48: dd.p_tot_05_48,
+          p_any_05_48: dd.p_any_05_48,
           nwp_cum: dd.nwp_48,
           tb: null,
           s: dd.s,

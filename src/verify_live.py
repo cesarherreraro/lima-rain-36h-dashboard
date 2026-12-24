@@ -230,14 +230,18 @@ def evaluate_pairs(
     n_candidates_elapsed = 0
     n_incomplete = 0
     n_partial_skipped = 0
+    n_legacy_excluded = 0
 
     for r in fc_rows:
+        # Audit #5 P0: keep legacy rows (without run_id) out of current v1.4 metrics
+        if not r.get("run_id"):
+            n_legacy_excluded += 1
+            continue
         v_start = r.get("valid_start_utc") or r.get("target_utc")
         if not v_start:
             continue
         v_start_dt = parse_iso_utc(v_start)
         v_end_dt = v_start_dt + timedelta(hours=3)
-        # Recompute partiality from actual timestamps so legacy rows without the flag are caught too
         is_partial = bool(r.get("is_partial_block", False))
         init_s = r.get("init_utc")
         if init_s:
@@ -279,14 +283,14 @@ def evaluate_pairs(
     metrics["n_incomplete_excluded"] = n_incomplete
     metrics["incomplete_blocks_pct"] = inc_pct
     metrics["n_partial_blocks_excluded"] = n_partial_skipped
+    metrics["n_legacy_rows_excluded"] = n_legacy_excluded
     metrics["n_fallback_obs_excluded"] = n_fallback_obs
     metrics["unique_stations_in_pairs"] = len({str(p[0].get("sid")) for p in pairs_complete})
+    metrics["unique_block_intervals"] = len({str(p[0].get("valid_start_utc") or p[0].get("target_utc")) for p in pairs_complete})
+    metrics["n_wet_pairs_05"] = sum(1 for _, y in pairs_complete if y >= 0.5)
     metrics["by_horizon"] = {lbl: _compute_metrics_subset(by_horizon.get(lbl, [])) for lbl, _, _ in HORIZON_BUCKETS}
     if not pairs_complete:
-        metrics["note"] = (
-            "Acumulando bloques completos de 3 h (3/3 lecturas horarias SENAMHI) "
-            "para evaluación estricta; no se rellenan faltantes con ceros."
-        )
+        metrics["note"] = "Precisión de esta versión aún en evaluación (sin pares completos 3/3 h vencidos con run_id)."
     return metrics
 
 
