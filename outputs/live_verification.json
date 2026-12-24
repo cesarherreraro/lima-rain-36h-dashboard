@@ -1,44 +1,29 @@
 {
   "schema_version": "v1.4-verify",
-  "updated_utc": "2026-12-24T08:38:16Z",
+  "updated_utc": "2026-12-24T13:24:18Z",
   "retention_days": 365,
   "archive_file": "forecast_archive.jsonl.gz",
   "obs_file": "senamhi_obs_log.jsonl.gz",
-  "archive_size_kb": 103.6,
-  "archive_rows": 8064,
-  "obs_rows": 131,
-  "new_obs_added": 20,
+  "archive_size_kb": 117.2,
+  "archive_rows": 9152,
+  "obs_rows": 150,
+  "new_obs_added": 19,
   "new_fc_added": 1088,
   "metrics": {
-    "n_pairs": 42,
-    "wet_rate_obs": 0.0,
-    "brier_05": 0.0005,
-    "mae_p50_mm3h": 0.0,
-    "empirical_p90_coverage": 1.0,
-    "pod_05_thr025": null,
-    "far_05_thr025": null,
-    "mean_obs_mm3h": 0.0,
-    "mean_nwp_mm3h": 0.069,
-    "mean_p90_mm3h": 0.129,
-    "n_verified_pairs": 42,
-    "n_candidates_elapsed": 312,
-    "n_incomplete_excluded": 270,
-    "incomplete_blocks_pct": 86.5,
-    "n_partial_blocks_excluded": 328,
+    "n_pairs": 0,
+    "n_verified_pairs": 0,
+    "n_candidates_elapsed": 851,
+    "n_incomplete_excluded": 851,
+    "incomplete_blocks_pct": 100.0,
+    "n_partial_blocks_excluded": 272,
+    "n_legacy_rows_excluded": 448,
     "n_fallback_obs_excluded": 20,
-    "unique_stations_in_pairs": 6,
+    "unique_stations_in_pairs": 0,
+    "unique_block_intervals": 0,
+    "n_wet_pairs_05": 0,
     "by_horizon": {
       "0-3h": {
-        "n_pairs": 42,
-        "wet_rate_obs": 0.0,
-        "brier_05": 0.0005,
-        "mae_p50_mm3h": 0.0,
-        "empirical_p90_coverage": 1.0,
-        "pod_05_thr025": null,
-        "far_05_thr025": null,
-        "mean_obs_mm3h": 0.0,
-        "mean_nwp_mm3h": 0.069,
-        "mean_p90_mm3h": 0.129
+        "n_pairs": 0
       },
       "3-6h": {
         "n_pairs": 0
@@ -55,6 +40,7 @@
       "36-48h": {
         "n_pairs": 0
       }
-    }
+    },
+    "note": "Precisión de esta versión aún en evaluación (sin pares completos 3/3 h vencidos con run_id)."
   }
 }
