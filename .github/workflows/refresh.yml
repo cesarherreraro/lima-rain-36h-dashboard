@@ -62,5 +62,6 @@ jobs:
             echo "Sin cambios para publicar"
           else
             git commit -m "Auto-refresh v1.4 dashboard & compressed archive $(date -u +'%Y-%m-%d %H:%MZ')"
+            git pull --rebase -X ours origin main || git rebase --abort
             git push
           fi
