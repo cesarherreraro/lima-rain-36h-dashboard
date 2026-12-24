@@ -1,11 +1,41 @@
 {
-  "updated_utc": "2026-12-23T23:33:27Z",
-  "archive_rows": 896,
-  "obs_rows": 20,
-  "new_obs_added": 0,
-  "new_fc_added": 448,
+  "schema_version": "v1.4-verify",
+  "updated_utc": "2026-12-24T00:25:57Z",
+  "retention_days": 365,
+  "archive_file": "forecast_archive.jsonl.gz",
+  "obs_file": "senamhi_obs_log.jsonl.gz",
+  "archive_size_kb": 18.9,
+  "archive_rows": 1536,
+  "obs_rows": 30,
+  "new_obs_added": 10,
+  "new_fc_added": 1088,
   "metrics": {
+    "n_pairs": 0,
     "n_verified_pairs": 0,
-    "note": "Acumulando pares pronóstico-observación; las primeras métricas aparecerán tras el próximo ciclo de 3 h."
+    "n_candidates_elapsed": 56,
+    "n_incomplete_excluded": 56,
+    "incomplete_blocks_pct": 100.0,
+    "n_partial_blocks_excluded": 68,
+    "by_horizon": {
+      "0-3h": {
+        "n_pairs": 0
+      },
+      "3-6h": {
+        "n_pairs": 0
+      },
+      "6-12h": {
+        "n_pairs": 0
+      },
+      "12-24h": {
+        "n_pairs": 0
+      },
+      "24-36h": {
+        "n_pairs": 0
+      },
+      "36-48h": {
+        "n_pairs": 0
+      }
+    },
+    "note": "Acumulando bloques completos de 3 h (3/3 lecturas horarias SENAMHI) para evaluación estricta; no se rellenan faltantes con ceros."
   }
 }

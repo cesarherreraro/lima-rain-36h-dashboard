@@ -1,20 +1,30 @@
-"""Verificación continua post-evento para Lima-Rain 48h.
+"""Verificación continua post-evento para Lima-Rain 48h (M01 + M02, v1.4).
 
-Consume 0 llamadas extra a la API de SENAMHI porque reutiliza:
-- ``outputs/live_forecast_36h_v12.json`` (último pronóstico emitido)
-- ``outputs/senamhi_live_snapshot.json`` (lecturas reales actuales de las 23 EMAs)
+Mejoras respecto a v1.3:
+- M01 (temporalidad y acumulación 3 h):
+  * Parsea la fecha y hora REAL de observación de cada EMA SENAMHI (``date`` + ``time``
+    en hora local ``America/Lima``, UTC-5 -> UTC), conservando ``fetched_at_utc`` aparte.
+  * Excluye pluviómetros atascados conocidos (QC: ``111286``, ``472A0766``).
+  * Deduplica por ``(sid, obs_hour_utc)``.
+  * Calcula el total real de 3 h sumando exactamente 3 lecturas horarias distintas dentro
+    de ``[valid_start_utc, valid_end_utc)``. Nunca convierte horas faltantes en 0.0.
+    Si un sensor reportara acumulado de contador (``is_cumulative=True``), calcula el
+    incremento positivo y maneja reinicios.
+  * Excluye bloques incompletos de la evaluación principal y reporta ``incomplete_blocks_pct``.
+- M02 (48 h completas y retención >= 12 meses comprimida):
+  * Archiva los **16 bloques (48 h)** para **las 68 unidades oficiales** (no solo 8 bloques
+    ni solo unidades <= 15 km), con ``run_id``, ``model_version``, ``ens_fused``,
+    ``ens_degraded``, ``is_partial_block`` y ``horizon_h``.
+  * Retención de **365 días** en archivos comprimidos ``.jsonl.gz`` dentro del repo público.
+  * Evalúa desempeño separado por horizonte: ``0-3h``, ``3-6h``, ``6-12h``, ``12-24h``,
+    ``24-36h`` y ``36-48h``.
 
-Flujo en cada corrida de GitHub Actions:
-1. Archiva las predicciones de los primeros bloques futuros en ``outputs/forecast_archive.jsonl``
-   (retención máxima: 30 días, tamaño compacto).
-2. Cruza predicciones pasadas cuyo ``target_utc`` ya venció contra la lectura real
-   ``rain_mmh`` de la EMA más cercana (<= 15 km) en ``senamhi_live_snapshot.json``.
-3. Calcula métricas acumuladas (``n_pairs``, ``MAE``, ``Brier``, ``bias``, ``cov90``)
-   en ``outputs/live_verification.json``.
+Consume **0 llamadas extra** a la API de SENAMHI.
 """
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 from datetime import datetime, timedelta, timezone
@@ -22,9 +32,23 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-ARCHIVE_PATH = ROOT / "outputs" / "forecast_archive.jsonl"
-OBS_LOG_PATH = ROOT / "outputs" / "senamhi_obs_log.jsonl"
+ARCHIVE_GZ_PATH = ROOT / "outputs" / "forecast_archive.jsonl.gz"
+OBS_LOG_GZ_PATH = ROOT / "outputs" / "senamhi_obs_log.jsonl.gz"
+LEGACY_ARCHIVE_PATH = ROOT / "outputs" / "forecast_archive.jsonl"
+LEGACY_OBS_LOG_PATH = ROOT / "outputs" / "senamhi_obs_log.jsonl"
 OUT_VER = ROOT / "outputs" / "live_verification.json"
+
+RETENTION_DAYS = 365
+EXCLUDED_STUCK_GAUGES = {"111286", "472A0766"}
+PET_TZ = timezone(timedelta(hours=-5))
+HORIZON_BUCKETS = [
+    ("0-3h", 0, 3),
+    ("3-6h", 3, 6),
+    ("6-12h", 6, 12),
+    ("12-24h", 12, 24),
+    ("24-36h", 24, 36),
+    ("36-48h", 36, 48),
+]
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -36,33 +60,222 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2.0 * r * math.asin(math.sqrt(a))
 
 
-def _load_jsonl(path: Path) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
-    out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            out.append(json.loads(line))
-        except Exception:
-            continue
-    return out
+def parse_senamhi_obs_time_utc(station: dict[str, Any], fetched_at_utc: str) -> tuple[str, str]:
+    """Convierte ``date`` (DD/MM/YYYY) + ``time`` (HH:MM) en PET a UTC ISO-8601.
+
+    Devuelve ``(obs_time_utc, source)`` donde ``source`` es ``"station"`` o ``"fetched_fallback"``.
+    """
+    d_str = str(station.get("date") or "").strip()
+    t_str = str(station.get("time") or "").strip()
+    if d_str and t_str:
+        for fmt in ("%d/%m/%Y %H:%M", "%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"):
+            try:
+                dt_pet = datetime.strptime(f"{d_str} {t_str}", fmt).replace(tzinfo=PET_TZ)
+                dt_utc = dt_pet.astimezone(timezone.utc)
+                return dt_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), "station"
+            except ValueError:
+                continue
+    return fetched_at_utc, "fetched_fallback"
 
 
-def _save_jsonl(path: Path, rows: list[dict[str, Any]], cutoff_iso: str, ts_key: str) -> list[dict[str, Any]]:
+def parse_iso_utc(ts: str) -> datetime:
+    return datetime.strptime(ts[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+
+
+def compute_rain_increment(prev_val: float | None, curr_val: float, is_cumulative: bool = False) -> float:
+    """Devuelve incremento horario en mm; maneja reinicio de contador acumulado."""
+    if not is_cumulative or prev_val is None:
+        return max(0.0, float(curr_val))
+    if curr_val < prev_val:
+        # Reinicio de contador (p. ej. 00:00 PET)
+        return max(0.0, float(curr_val))
+    return max(0.0, float(curr_val) - float(prev_val))
+
+
+def aggregate_3h_observation(
+    obs_by_hour: dict[str, dict[str, Any]],
+    valid_start_utc: str,
+    is_cumulative: bool = False,
+) -> tuple[float | None, int]:
+    """Suma exactamente las 3 horas ``[valid_start, valid_start+3h)``.
+
+    Nunca convierte horas faltantes en 0.0. Devuelve ``(total_mm_or_None, n_hours_present)``.
+    """
+    t0 = parse_iso_utc(valid_start_utc)
+    hours = [(t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(3)]
+    present_vals: list[float] = []
+    for h_iso in hours:
+        rec = obs_by_hour.get(h_iso)
+        if rec is None or rec.get("rain_mmh") is None:
+            continue
+        present_vals.append(float(rec["rain_mmh"]))
+
+    n_present = len(present_vals)
+    if n_present < 3:
+        return None, n_present
+
+    if is_cumulative:
+        prev_h = (t0 - timedelta(hours=1)).strftime("%Y-%m-%dT%H:00:00Z")
+        prev_rec = obs_by_hour.get(prev_h)
+        prev_v = float(prev_rec["rain_mmh"]) if (prev_rec and prev_rec.get("rain_mmh") is not None) else None
+        total = 0.0
+        cur_prev = prev_v
+        for v in present_vals:
+            total += compute_rain_increment(cur_prev, v, is_cumulative=True)
+            cur_prev = v
+        return round(total, 3), 3
+
+    return round(sum(present_vals), 3), 3
+
+
+def horizon_bucket_label(horizon_h: float) -> str:
+    for label, lo, hi in HORIZON_BUCKETS:
+        if lo <= horizon_h < hi or (label == "36-48h" and horizon_h == 48):
+            return label
+    return "other"
+
+
+def _load_jsonl_any(gz_path: Path, legacy_path: Path | None = None) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    if gz_path.exists():
+        with gzip.open(gz_path, "rt", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except Exception:
+                    continue
+    elif legacy_path and legacy_path.exists():
+        for line in legacy_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except Exception:
+                continue
+    return rows
+
+
+def _save_jsonl_gz(gz_path: Path, rows: list[dict[str, Any]], cutoff_iso: str, ts_key: str) -> list[dict[str, Any]]:
     kept = [r for r in rows if str(r.get(ts_key, "")) >= cutoff_iso]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in kept) + ("\n" if kept else ""), encoding="utf-8")
+    gz_path.parent.mkdir(parents=True, exist_ok=True)
+    content = "\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in kept) + ("\n" if kept else "")
+    with gzip.open(gz_path, "wt", encoding="utf-8", compresslevel=6) as fh:
+        fh.write(content)
     return kept
+
+
+def _compute_metrics_subset(pairs: list[tuple[dict[str, Any], float]]) -> dict[str, Any]:
+    if not pairs:
+        return {"n_pairs": 0}
+    n = len(pairs)
+    p05s = [float(p[0].get("p05", 0.0)) for p in pairs]
+    p50s = [float(p[0].get("p50", 0.0)) for p in pairs]
+    p90s = [float(p[0].get("p90", 0.0)) for p in pairs]
+    nwps = [float(p[0].get("nwp", 0.0)) for p in pairs]
+    ys = [float(p[1]) for p in pairs]
+    y_bin = [1 if y >= 0.5 else 0 for y in ys]
+
+    brier = sum((p - y) ** 2 for p, y in zip(p05s, y_bin)) / n
+    mae_p50 = sum(abs(p - y) for p, y in zip(p50s, ys)) / n
+    cov90 = sum(1 for q, y in zip(p90s, ys) if y <= q) / n
+    tp = sum(1 for p, y in zip(p05s, y_bin) if p >= 0.25 and y == 1)
+    fp = sum(1 for p, y in zip(p05s, y_bin) if p >= 0.25 and y == 0)
+    fn = sum(1 for p, y in zip(p05s, y_bin) if p < 0.25 and y == 1)
+    pod = (tp / (tp + fn)) if (tp + fn) > 0 else None
+    far = (fp / (tp + fp)) if (tp + fp) > 0 else None
+    return {
+        "n_pairs": n,
+        "wet_rate_obs": round(sum(y_bin) / n, 4),
+        "brier_05": round(brier, 4),
+        "mae_p50_mm3h": round(mae_p50, 3),
+        "empirical_p90_coverage": round(cov90, 4),
+        "pod_05_thr025": round(pod, 4) if pod is not None else None,
+        "far_05_thr025": round(far, 4) if far is not None else None,
+        "mean_obs_mm3h": round(sum(ys) / n, 3),
+        "mean_nwp_mm3h": round(sum(nwps) / n, 3),
+        "mean_p90_mm3h": round(sum(p90s) / n, 3),
+    }
+
+
+def evaluate_pairs(
+    fc_rows: list[dict[str, Any]],
+    obs_rows: list[dict[str, Any]],
+    now_utc: datetime | None = None,
+    max_dist_km: float = 15.0,
+    max_elev_diff_m: float = 600.0,
+) -> dict[str, Any]:
+    """Empareja pronósticos vencidos con acumulados completos de 3 h (M01 + M02)."""
+    obs_by_sid: dict[str, dict[str, dict[str, Any]]] = {}
+    for o in obs_rows:
+        if o.get("qc_status") == "excluded_stuck":
+            continue
+        sid = str(o.get("sid"))
+        obs_by_sid.setdefault(sid, {})[str(o["obs_hour_utc"])] = o
+
+    now_dt = now_utc or datetime.now(timezone.utc)
+    pairs_complete: list[tuple[dict[str, Any], float]] = []
+    by_horizon: dict[str, list[tuple[dict[str, Any], float]]] = {}
+    n_candidates_elapsed = 0
+    n_incomplete = 0
+    n_partial_skipped = 0
+
+    for r in fc_rows:
+        if r.get("is_partial_block"):
+            n_partial_skipped += 1
+            continue
+        sid = r.get("sid")
+        if not sid or str(sid) in EXCLUDED_STUCK_GAUGES:
+            continue
+        if r.get("dist_km") is not None and float(r["dist_km"]) > max_dist_km:
+            continue
+        if r.get("elev_diff_m") is not None and abs(float(r["elev_diff_m"])) > max_elev_diff_m:
+            continue
+        v_start = r.get("valid_start_utc") or r.get("target_utc")
+        if not v_start:
+            continue
+        v_end_dt = parse_iso_utc(v_start) + timedelta(hours=3)
+        if v_end_dt > now_dt:
+            continue
+        n_candidates_elapsed += 1
+        sm = obs_by_sid.get(str(sid))
+        if not sm:
+            n_incomplete += 1
+            continue
+        obs_3h, n_hrs = aggregate_3h_observation(sm, v_start, is_cumulative=False)
+        if obs_3h is None or n_hrs < 3:
+            n_incomplete += 1
+            continue
+        pairs_complete.append((r, obs_3h))
+        hb = r.get("horizon_bucket") or horizon_bucket_label(float(r.get("horizon_h", 0)))
+        by_horizon.setdefault(hb, []).append((r, obs_3h))
+
+    inc_pct = round(100.0 * n_incomplete / n_candidates_elapsed, 1) if n_candidates_elapsed > 0 else 0.0
+    metrics = _compute_metrics_subset(pairs_complete)
+    metrics["n_verified_pairs"] = len(pairs_complete)
+    metrics["n_candidates_elapsed"] = n_candidates_elapsed
+    metrics["n_incomplete_excluded"] = n_incomplete
+    metrics["incomplete_blocks_pct"] = inc_pct
+    metrics["n_partial_blocks_excluded"] = n_partial_skipped
+    metrics["by_horizon"] = {lbl: _compute_metrics_subset(by_horizon.get(lbl, [])) for lbl, _, _ in HORIZON_BUCKETS}
+    if not pairs_complete:
+        metrics["note"] = (
+            "Acumulando bloques completos de 3 h (3/3 lecturas horarias SENAMHI) "
+            "para evaluación estricta; no se rellenan faltantes con ceros."
+        )
+    return metrics
 
 
 def main() -> None:
     now = datetime.now(timezone.utc)
-    cutoff_iso = (now - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    cutoff_iso = (now - timedelta(days=RETENTION_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    fc_path = ROOT / "outputs" / "live_forecast_36h_v12.json"
+    fc_path = ROOT / "outputs" / "live_forecast_48h_v14.json"
+    if not fc_path.exists():
+        fc_path = ROOT / "outputs" / "live_forecast_36h_v12.json"
     snap_path = ROOT / "outputs" / "senamhi_live_snapshot.json"
     meta_path = ROOT / "data" / "geo" / "units_68_metadata.json"
 
@@ -73,123 +286,127 @@ def main() -> None:
     fc = json.loads(fc_path.read_text(encoding="utf-8"))
     snap = json.loads(snap_path.read_text(encoding="utf-8"))
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    unit_coords = {u["id"]: (float(u["lat"]), float(u["lon"]), u["name"]) for u in meta["districts"] + meta["quebradas"]}
+    unit_info = {
+        u["id"]: (float(u["lat"]), float(u["lon"]), float(u.get("elev_m", 0.0)), u["name"])
+        for u in meta["districts"] + meta["quebradas"]
+    }
 
-    # 1. Log current real SENAMHI observations (deduplicated by stationId + fetched hour)
-    obs_rows = _load_jsonl(OBS_LOG_PATH)
-    obs_keys = {(r.get("sid"), r.get("obs_hour_utc")) for r in obs_rows}
+    # 1. Registrar observaciones reales SENAMHI usando hora REAL de medición
+    obs_rows = _load_jsonl_any(OBS_LOG_GZ_PATH, LEGACY_OBS_LOG_PATH)
+    obs_keys = {(str(r.get("sid")), str(r.get("obs_hour_utc"))) for r in obs_rows}
     fetched_utc = snap.get("fetched_at_utc") or now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    obs_hour = fetched_utc[:13] + ":00:00Z"
     new_obs = 0
     for s in snap.get("stations", []):
         sid = str(s.get("stationId"))
         pp = s.get("rain_mmh")
         if pp is None or s.get("latitude") is None or s.get("longitude") is None:
             continue
-        k = (sid, obs_hour)
+        obs_time_utc, time_src = parse_senamhi_obs_time_utc(s, fetched_utc)
+        obs_hour_utc = obs_time_utc[:13] + ":00:00Z"
+        k = (sid, obs_hour_utc)
         if k in obs_keys:
             continue
+        qc_status = "excluded_stuck" if sid in EXCLUDED_STUCK_GAUGES else "ok"
         obs_rows.append(
             {
                 "sid": sid,
                 "name": s.get("name"),
                 "lat": float(s["latitude"]),
                 "lon": float(s["longitude"]),
-                "obs_hour_utc": obs_hour,
+                "elev_m": float(s["altitude"]) if s.get("altitude") is not None else None,
+                "obs_time_utc": obs_time_utc,
+                "obs_hour_utc": obs_hour_utc,
+                "obs_time_source": time_src,
+                "fetched_at_utc": fetched_utc,
                 "rain_mmh": float(pp),
+                "qc_status": qc_status,
             }
         )
         obs_keys.add(k)
         new_obs += 1
-    obs_rows = _save_jsonl(OBS_LOG_PATH, obs_rows, cutoff_iso, "obs_hour_utc")
+    obs_rows = _save_jsonl_gz(OBS_LOG_GZ_PATH, obs_rows, cutoff_iso, "obs_hour_utc")
 
-    # 2. Archive key units from current forecast (first 4 blocks = next 12h + peak check)
-    #    Keep archive compact: only store units nearest to live SENAMHI EMAs + all 18 quebradas
-    fc_rows = _load_jsonl(ARCHIVE_PATH)
-    fc_keys = {(r.get("uid"), r.get("init_utc"), r.get("target_utc")) for r in fc_rows}
+    # 2. Archivar los 16 bloques (48 h) para las 68 unidades oficiales
+    fc_rows = _load_jsonl_any(ARCHIVE_GZ_PATH, LEGACY_ARCHIVE_PATH)
+    fc_keys = {(str(r.get("uid")), str(r.get("init_utc")), str(r.get("valid_start_utc") or r.get("target_utc"))) for r in fc_rows}
     init_utc = fc.get("generated_utc") or now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    init_dt = parse_iso_utc(init_utc)
+    run_id = fc.get("run_id") or init_utc
+    model_ver = fc.get("model_version", "v1.4-FCST")
+    ens_fused = bool(fc.get("ens_fused", False))
+    ens_degraded = bool(fc.get("ens_degraded", not ens_fused))
+
+    valid_stations = [
+        s for s in snap.get("stations", [])
+        if str(s.get("stationId")) not in EXCLUDED_STUCK_GAUGES
+        and s.get("latitude") is not None
+        and s.get("longitude") is not None
+        and s.get("rain_mmh") is not None
+    ]
+
     new_fc = 0
     for ser in fc.get("series", []):
-        uid = ser.get("id")
-        if uid not in unit_coords:
+        uid = str(ser.get("id"))
+        if uid not in unit_info:
             continue
-        lat, lon, _ = unit_coords[uid]
-        # Match nearest EMA within 15 km
+        lat, lon, u_elev, _ = unit_info[uid]
         near = None
         best_d = 999.0
-        for s in snap.get("stations", []):
-            if s.get("latitude") is None or s.get("longitude") is None or s.get("rain_mmh") is None:
-                continue
+        for s in valid_stations:
             d = _haversine_km(lat, lon, float(s["latitude"]), float(s["longitude"]))
             if d < best_d:
                 best_d = d
                 near = s
-        if near is None or best_d > 15.0:
-            continue
-        for blk in (ser.get("blocks") or [])[:8]:  # next 24h
-            t_utc = blk.get("time_utc")
-            k = (uid, init_utc, t_utc)
+        near_sid = str(near["stationId"]) if near is not None else None
+        near_elev = float(near["altitude"]) if (near is not None and near.get("altitude") is not None) else None
+        elev_diff = round(u_elev - near_elev, 0) if near_elev is not None else None
+
+        for blk in (ser.get("blocks") or [])[:16]:  # 48 h completas
+            v_start_utc = str(blk.get("time_utc"))
+            k = (uid, init_utc, v_start_utc)
             if k in fc_keys:
                 continue
+            v_start_dt = parse_iso_utc(v_start_utc)
+            v_end_dt = v_start_dt + timedelta(hours=3)
+            horizon_h = max(0.0, (v_start_dt - init_dt).total_seconds() / 3600.0)
+            is_partial = v_start_dt < init_dt < v_end_dt
             fc_rows.append(
                 {
+                    "run_id": run_id,
+                    "model_version": model_ver,
+                    "ens_fused": ens_fused,
+                    "ens_degraded": ens_degraded,
                     "uid": uid,
-                    "sid": str(near["stationId"]),
-                    "dist_km": round(best_d, 2),
+                    "sid": near_sid,
+                    "dist_km": round(best_d, 2) if near is not None else None,
+                    "elev_diff_m": elev_diff,
                     "init_utc": init_utc,
-                    "target_utc": t_utc,
+                    "valid_start_utc": v_start_utc,
+                    "valid_end_utc": v_end_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "horizon_h": round(horizon_h, 2),
+                    "horizon_bucket": horizon_bucket_label(horizon_h),
+                    "is_partial_block": is_partial,
                     "p05": float(blk.get("p05", 0.0)),
+                    "p20": float(blk.get("p20", 0.0)),
                     "p50": float(blk.get("p50", 0.0)),
                     "p90": float(blk.get("p90", 0.0)),
+                    "p95": float(blk.get("p95", blk.get("p90", 0.0))),
                     "nwp": float(blk.get("nwp", 0.0)),
                 }
             )
             fc_keys.add(k)
             new_fc += 1
-    fc_rows = _save_jsonl(ARCHIVE_PATH, fc_rows, cutoff_iso, "init_utc")
+    fc_rows = _save_jsonl_gz(ARCHIVE_GZ_PATH, fc_rows, cutoff_iso, "init_utc")
 
-    # 3. Verify past archived forecasts against recorded real observations (exact hour or +/-1h)
-    obs_by_sid: dict[str, dict[str, float]] = {}
-    for o in obs_rows:
-        obs_by_sid.setdefault(str(o["sid"]), {})[o["obs_hour_utc"]] = float(o["rain_mmh"])
-
-    pairs = []
-    for r in fc_rows:
-        t_str = r["target_utc"]
-        sid = str(r["sid"])
-        sm = obs_by_sid.get(sid)
-        if not sm:
-            continue
-        if t_str in sm:
-            obs_3h_est = sm[t_str]  # instantaneous hourly reading at target hour
-            pairs.append((r, obs_3h_est))
-
-    if pairs:
-        p05s = [p[0]["p05"] for p in pairs]
-        p90s = [p[0]["p90"] for p in pairs]
-        nwps = [p[0]["nwp"] for p in pairs]
-        ys = [p[1] for p in pairs]
-        y_bin = [1 if y >= 0.5 else 0 for y in ys]
-        brier = sum((p - y) ** 2 for p, y in zip(p05s, y_bin)) / len(pairs)
-        mae_p50 = sum(abs(p[0]["p50"] - y) for p, y in zip(pairs, ys)) / len(pairs)
-        cov90 = sum(1 for q, y in zip(p90s, ys) if y <= q) / len(pairs)
-        metrics = {
-            "n_verified_pairs": len(pairs),
-            "wet_rate_obs": round(sum(y_bin) / len(pairs), 4),
-            "brier_05": round(brier, 4),
-            "mae_p50_vs_ema_mmh": round(mae_p50, 3),
-            "empirical_p90_coverage": round(cov90, 4),
-            "mean_nwp_mm3h": round(sum(nwps) / len(pairs), 3),
-            "mean_p90_mm3h": round(sum(p90s) / len(pairs), 3),
-        }
-    else:
-        metrics = {
-            "n_verified_pairs": 0,
-            "note": "Acumulando pares pronóstico-observación; las primeras métricas aparecerán tras el próximo ciclo de 3 h.",
-        }
-
+    # 3. Evaluación estricta (solo bloques completos 3/3 h, no parciales)
+    metrics = evaluate_pairs(fc_rows, obs_rows, now_utc=now)
     report = {
+        "schema_version": "v1.4-verify",
         "updated_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "retention_days": RETENTION_DAYS,
+        "archive_file": ARCHIVE_GZ_PATH.name,
+        "obs_file": OBS_LOG_GZ_PATH.name,
+        "archive_size_kb": round(ARCHIVE_GZ_PATH.stat().st_size / 1024.0, 1) if ARCHIVE_GZ_PATH.exists() else 0.0,
         "archive_rows": len(fc_rows),
         "obs_rows": len(obs_rows),
         "new_obs_added": new_obs,
@@ -197,7 +414,11 @@ def main() -> None:
         "metrics": metrics,
     }
     OUT_VER.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[VERIFY] OK: archive={len(fc_rows)} (+{new_fc}), obs={len(obs_rows)} (+{new_obs}), verified_pairs={metrics['n_verified_pairs']}")
+    print(
+        f"[VERIFY v1.4] OK: archive={len(fc_rows)} (+{new_fc}, {report['archive_size_kb']} KB gz), "
+        f"obs={len(obs_rows)} (+{new_obs}), verified_pairs={metrics['n_verified_pairs']} "
+        f"(incomplete={metrics['incomplete_blocks_pct']}%)"
+    )
 
 
 if __name__ == "__main__":

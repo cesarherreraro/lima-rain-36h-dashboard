@@ -1,0 +1,88 @@
+{
+  "note": "Evaluación offline sobre bloques 3/3h (no cambia umbrales en producción automáticamente).",
+  "v13_baseline_thresholds": {
+    "thr_am_p05_high": 0.35,
+    "thr_na_p20": 0.2,
+    "thr_ro_p20": 0.35
+  },
+  "v13_baseline_holdout": {
+    "n_blocks": 5586,
+    "n_rain_05": 385,
+    "n_heavy_20": 167,
+    "omissions_heavy_20_in_verde": 80,
+    "omission_heavy_pct": 47.9,
+    "pod_any_warning_vs_05": 0.4026,
+    "far_any_warning_vs_05": 0.3775,
+    "csi_any_warning_vs_05": 0.3236,
+    "far_naranja_rojo_vs_05": 0.1646,
+    "confusion_matrix_obs_rows_pred_cols": {
+      "VERDE": {
+        "VERDE": 5107,
+        "AMARILLO": 81,
+        "NARANJA": 10,
+        "ROJO": 3
+      },
+      "AMARILLO": {
+        "VERDE": 150,
+        "AMARILLO": 41,
+        "NARANJA": 17,
+        "ROJO": 10
+      },
+      "NARANJA": {
+        "VERDE": 66,
+        "AMARILLO": 35,
+        "NARANJA": 18,
+        "ROJO": 6
+      },
+      "ROJO": {
+        "VERDE": 14,
+        "AMARILLO": 13,
+        "NARANJA": 10,
+        "ROJO": 5
+      }
+    }
+  },
+  "candidate_thr_selected_on_cal": {
+    "thr_am_p05_high": 0.35,
+    "thr_na_p20": 0.2,
+    "thr_ro_p20": 0.35
+  },
+  "candidate_holdout": {
+    "n_blocks": 5586,
+    "n_rain_05": 385,
+    "n_heavy_20": 167,
+    "omissions_heavy_20_in_verde": 80,
+    "omission_heavy_pct": 47.9,
+    "pod_any_warning_vs_05": 0.4026,
+    "far_any_warning_vs_05": 0.3775,
+    "csi_any_warning_vs_05": 0.3236,
+    "far_naranja_rojo_vs_05": 0.1646,
+    "confusion_matrix_obs_rows_pred_cols": {
+      "VERDE": {
+        "VERDE": 5107,
+        "AMARILLO": 81,
+        "NARANJA": 10,
+        "ROJO": 3
+      },
+      "AMARILLO": {
+        "VERDE": 150,
+        "AMARILLO": 41,
+        "NARANJA": 17,
+        "ROJO": 10
+      },
+      "NARANJA": {
+        "VERDE": 66,
+        "AMARILLO": 35,
+        "NARANJA": 18,
+        "ROJO": 6
+      },
+      "ROJO": {
+        "VERDE": 14,
+        "AMARILLO": 13,
+        "NARANJA": 10,
+        "ROJO": 5
+      }
+    }
+  },
+  "promote_recommended": true
+}

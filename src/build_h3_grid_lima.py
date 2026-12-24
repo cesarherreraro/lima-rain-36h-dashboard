@@ -229,10 +229,40 @@ def main(res: int = 7) -> None:
         pa_n = int(pasos_cnt.get(cid, 0))
         pu_n = int(puentes_cnt.get(cid, 0))
 
+        # M05: Territorial confidence (separate from hazard!)
+        ver_path = ROOT / "outputs" / "senamhi_v14_report.json"
+        loso_band_mae = {}
+        if ver_path.exists():
+            try:
+                loso_band_mae = json.loads(ver_path.read_text(encoding="utf-8")).get("loso_mae_by_band", {})
+            except Exception:
+                loso_band_mae = {}
+        ens_degraded = bool(fc.get("ens_degraded", not fc.get("ens_fused", True)))
+        ema_elev = float(near_e.get("altitude")) if near_e.get("altitude") is not None else None
+        ref_elev = float(dists[0][1].get("elev_m", 0.0)) if dists and "elev_m" in dists[0][1] else None
+        elev_gap = abs(ref_elev - ema_elev) if (ref_elev is not None and ema_elev is not None) else None
+        reasons = [f"EMA a {near_d:.1f} km"]
+        if elev_gap is not None:
+            reasons.append(f"Δalt {elev_gap:.0f} m")
+        if ens_degraded:
+            reasons.append("ensamble degradado")
+        if near_d > 25.0:
+            conf_lvl = "BAJA"
+        elif near_d <= 8.0 and (elev_gap is None or elev_gap <= 300.0) and not ens_degraded:
+            conf_lvl = "ALTA"
+        elif near_d <= 15.0 and (elev_gap is None or elev_gap <= 600.0) and not ens_degraded:
+            conf_lvl = "MEDIA"
+        else:
+            conf_lvl = "BAJA"
+        if conf_lvl == "ALTA" and str(label).startswith("Q"):
+            # Upper basins always carry higher spatial uncertainty than urban coast
+            conf_lvl = "MEDIA"
+            reasons.append("cuenca alta (IDW)")
+
         props = {
             "h3": cid,
             "lbl": label,
-            "p90": p90,
+            "p90": None if ens_degraded else p90,
             "p05": p05,
             "p20": p20,
             "nwp": nwp,
@@ -243,6 +273,8 @@ def main(res: int = 7) -> None:
             "ema": f"{near_e.get('name', near_e['stationId'])} ({near_d:.1f} km)",
             "ema_pp": near_e.get("rain_mmh"),
             "ema_t": near_e.get("temp_c"),
+            "conf": conf_lvl,
+            "conf_r": ", ".join(reasons),
         }
         features.append({"type": "Feature", "properties": props, "geometry": {"type": "Polygon", "coordinates": [ring_lonlat]}})
         compact_hexes.append({**props, "b": [[round(lon, 4), round(lat, 4)] for lat, lon in boundary], "s": series_3h})
@@ -258,6 +290,11 @@ def main(res: int = 7) -> None:
                 "count": len(compact_hexes),
                 "goes19_scan_utc": g19_grid["scan_start_utc"],
                 "labels_pet": labels_pet,
+                "ens_degraded": bool(fc.get("ens_degraded", not fc.get("ens_fused", True))),
+                "conf_counts": {
+                    lvl: sum(1 for h in compact_hexes if h.get("conf") == lvl)
+                    for lvl in ("ALTA", "MEDIA", "BAJA", "SIN_DATOS")
+                },
                 "hexes": compact_hexes,
             },
             ensure_ascii=False,
@@ -267,9 +304,12 @@ def main(res: int = 7) -> None:
     print(f"OK: {len(compact_hexes)} hexágonos H3 res.{res} -> {gj_path} ({gj_path.stat().st_size/1024:.1f} KB) | bundle ({bundle_path.stat().st_size/1024:.1f} KB)")
     # Summary stats
     tbs = [h["tb"] for h in compact_hexes]
-    p90s = [h["p90"] for h in compact_hexes]
+    p90s = [h["p90"] for h in compact_hexes if h["p90"] is not None]
     print(f"  Tb GOES-19 en hexágonos: min={min(tbs):.1f} °C, max={max(tbs):.1f} °C")
-    print(f"  P90 v1.2 en hexágonos:   min={min(p90s):.2f} mm, max={max(p90s):.2f} mm")
+    if p90s:
+        print(f"  P90 v1.4 en hexágonos:   min={min(p90s):.2f} mm, max={max(p90s):.2f} mm")
+    else:
+        print("  P90 v1.4 en hexágonos:   N/D (modo degradado — ensamble no disponible)")
     print(f"  Hexágonos con manzanas ERIS Muy Alto: {sum(1 for h in compact_hexes if h['er'] > 0)}")
 
 

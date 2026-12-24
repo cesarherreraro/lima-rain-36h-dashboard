@@ -72,8 +72,8 @@ def main() -> None:
                 "alert": r.get("alert_v12", "VERDE"),
                 "p05": float(r.get("max_p_rain_05_pct", 0)),
                 "p20": float(r.get("max_p_heavy_20_pct", 0)),
-                "p90_48": float(r.get("cum_p90_48h_mm", r.get("cum_p90_36h_mm", 0))),
-                "nwp_48": float(r.get("cum_nwp_48h_mm", r.get("cum_nwp_36h_mm", 0))),
+                "p90_48": float(r["cum_p90_48h_mm"]) if r.get("cum_p90_48h_mm") is not None else None,
+                "nwp_48": float(r.get("cum_nwp_48h_mm", r.get("cum_nwp_36h_mm") or 0)),
                 "tb": g_match["tb_min_c"] if g_match else None,
                 "s": [
                     [
@@ -363,7 +363,7 @@ def main() -> None:
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white">Lima-Rain {horizon_h}h</h1>
-          <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.3 · Tweedie+Conformal · GOES-19 ΔTb/Δt · H3</span>
+          <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.4 · Tweedie regional · Ensamble exacto · Confianza H3</span>
         </div>
         <p id="hdr-sub" class="text-xs text-[#93a4bd] mt-0.5 leading-snug"></p>
       </div>
@@ -713,19 +713,21 @@ def main() -> None:
           `<div class="kpi-label mb-1">Análisis calculado del gráfico</div>` + bullets.join('<br>');
       }}
 
+      const fmtP90 = (v) => (v == null || Number.isNaN(Number(v))) ? 'N/D (degradado)' : `${{Number(v).toFixed(2)}} mm`;
       function selectHex(h) {{
         setActiveFocus('');
+        const confTxt = h.conf ? `Confianza: ${{h.conf}} (${{h.conf_r || ''}})` : 'Confianza: N/D';
         renderUnified({{
           kind: 'Hexágono H3',
           title: h.lbl,
-          subtitle: `H3 ${{h.h3}} (~5.2 km²) · EMA: ${{h.ema}}`,
+          subtitle: `H3 ${{h.h3}} (~5.2 km²) · ${{confTxt}}`,
           kpis: [
-            [`P90 ${{D.horizon_h}}h`, `${{h.p90.toFixed(2)}} mm`],
+            [`P90 ${{D.horizon_h}}h`, fmtP90(h.p90)],
             [`NWP ${{D.horizon_h}}h`, `${{h.nwp.toFixed(2)}} mm`],
             ['Máx. P≥0.5', `${{h.p05.toFixed(1)}}%`],
             ['ERIS / Byp', `${{h.er}} / ${{h.pa}}`],
           ],
-          note: 'Serie interpolada (IDW, k=4) desde las 68 unidades v1.2-FCST.',
+          note: `Serie interpolada (IDW, k=4) desde las 68 unidades v1.4-FCST. EMA más cercana: ${{h.ema}}.`,
           tb: h.tb,
           s: h.s,
         }});
@@ -737,12 +739,12 @@ def main() -> None:
           title: `${{q.id}} · ${{q.name}}`,
           subtitle: `Altitud: ${{q.elev}} m s.n.m. · Alerta: ${{q.alert}}`,
           kpis: [
-            [`P90 ${{D.horizon_h}}h`, `${{q.p90_48.toFixed(2)}} mm`],
+            [`P90 ${{D.horizon_h}}h`, fmtP90(q.p90_48)],
             [`NWP ${{D.horizon_h}}h`, `${{q.nwp_48.toFixed(2)}} mm`],
             ['Máx. P≥0.5', `${{q.p05.toFixed(1)}}%`],
             ['Máx. P≥2.0', `${{q.p20.toFixed(1)}}%`],
           ],
-          note: 'Pronóstico directo v1.2-FCST (ECMWF IFS + GFS calibrado con EMAs oficiales SENAMHI).',
+          note: 'Pronóstico directo v1.4-FCST (Tweedie regional + cuantiles exactos de ensamble 102m + GOES-19 ΔTb/Δt).',
           tb: q.tb,
           s: q.s,
         }});
@@ -754,12 +756,12 @@ def main() -> None:
           title: dd.name,
           subtitle: `UBIGEO ${{dd.id}} · Altitud: ${{dd.elev}} m s.n.m. · Alerta: ${{dd.alert}}`,
           kpis: [
-            [`P90 ${{D.horizon_h}}h`, `${{dd.p90_48.toFixed(2)}} mm`],
+            [`P90 ${{D.horizon_h}}h`, fmtP90(dd.p90_48)],
             [`NWP ${{D.horizon_h}}h`, `${{dd.nwp_48.toFixed(2)}} mm`],
             ['Máx. P≥0.5', `${{dd.p05.toFixed(1)}}%`],
             ['Máx. P≥2.0', `${{dd.p20.toFixed(1)}}%`],
           ],
-          note: 'Pronóstico directo v1.2-FCST para el centroide oficial del distrito.',
+          note: 'Pronóstico directo v1.4-FCST para el centroide oficial del distrito.',
           tb: null,
           s: dd.s,
         }});
@@ -811,14 +813,14 @@ def main() -> None:
           layers.h3.clearLayers();
           D.h3_hexes.forEach(h => {{
             const latlngs = h.b.map(([lon, lat]) => [lat, lon]);
-            const col = mode === 'p90' ? colorP90(h.p90) : (mode === 'tb' ? colorTb(h.tb) : colorEris(h.er));
-            const op = col === 'transparent' ? 0.0 : (mode === 'p90' ? (h.p90 >= 0.3 ? 0.40 : 0.08) : 0.44);
+            const col = mode === 'p90' ? colorP90(h.p90 ?? 0) : (mode === 'tb' ? colorTb(h.tb) : colorEris(h.er));
+            const op = col === 'transparent' ? 0.0 : (mode === 'p90' ? ((h.p90 ?? 0) >= 0.3 ? 0.40 : 0.08) : 0.44);
             const poly = L.polygon(latlngs, {{
               color: '#334155', weight: 0.55, opacity: 0.55,
               fillColor: col === 'transparent' ? '#000' : col, fillOpacity: op,
             }});
             poly.bindTooltip(
-              `<b>${{h.lbl}}</b><br>P90 ${{D.horizon_h}}h: <b>${{h.p90}} mm</b> · P≥0.5: <b>${{h.p05}}%</b><br>GOES-19: <b>${{h.tb}} °C</b> · ERIS MA: ${{h.er}}`,
+              `<b>${{h.lbl}}</b> · Conf: <b>${{h.conf ?? 'N/D'}}</b><br>P90 ${{D.horizon_h}}h: <b>${{fmtP90(h.p90)}}</b> · P≥0.5: <b>${{h.p05}}%</b><br>GOES-19: <b>${{h.tb}} °C</b> · ERIS MA: ${{h.er}}`,
               {{ sticky: true }}
             );
             poly.on('click', ev => {{
@@ -914,25 +916,28 @@ def main() -> None:
       }}
 
       // Initial selection: highest-P90 quebrada (highlights its chip clearly!)
-      const bestQ = [...D.quebradas].sort((a, b) => b.p90_48 - a.p90_48)[0];
+      const bestQ = [...D.quebradas].sort((a, b) => ((b.p90_48 ?? b.p05) - (a.p90_48 ?? a.p05)))[0];
       if (bestQ) selectQuebrada(bestQ);
 
       // Populate Anexo tables
       const ver = D.live_verification || {{}};
-      const ensTxt = D.ens_fused ? `Ensamble activo (${{D.ens_members}} miembros)` : 'Solo ML v1.3 (ensamble sin respuesta)';
-      const nArch = ver.archive_entries ?? 0;
-      const nObs = ver.obs_entries ?? 0;
-      const nPairs = ver.matched_pairs ?? 0;
+      const vm = ver.metrics || {{}};
+      const ensTxt = D.ens_fused ? `Ensamble exacto activo (${{D.ens_members}} miembros)` : 'MODO DEGRADADO (P90 acumulado = N/D)';
+      const nArch = ver.archive_rows ?? ver.archive_entries ?? 0;
+      const nObs = ver.obs_rows ?? ver.obs_entries ?? 0;
+      const nPairs = vm.n_verified_pairs ?? 0;
+      const incPct = vm.incomplete_blocks_pct ?? 0;
       const verEl = document.getElementById('anx-ver-strip');
       if (verEl) {{
         const metTxt = nPairs > 0
-          ? `MAE: ${{fmt(ver.mae_mm,2)}} mm · Brier(≥0.5): ${{fmt(ver.brier_05,3)}} · Cov90: ${{fmt((ver.cov90 ?? 0)*100,1)}}%`
-          : 'Acumulando pares pronóstico/observación en cada corrida automática (0 llamadas extra a SENAMHI).';
-        verEl.innerHTML = `<strong class="text-white">Verificación en vivo & estado v1.3:</strong> ${{ensTxt}} · Nowcast GOES-19 activo en ${{(D.nowcast_boosted || []).length}} quebradas · Archivo: ${{nArch}} corridas / ${{nObs}} obs EMA / ${{nPairs}} pares evaluados. <span class="block mt-1 text-[#cbd5e1]">${{metTxt}}</span>`;
+          ? `MAE: ${{fmt(vm.mae_p50_mm3h,2)}} mm/3h · Brier(≥0.5): ${{fmt(vm.brier_05,3)}} · Cov90: ${{fmt((vm.empirical_p90_coverage ?? 0)*100,1)}}% · Bloques incompletos excluidos: ${{incPct}}%`
+          : `Acumulando bloques completos 3/3 h (0 llamadas extra a SENAMHI; incompletos excluidos: ${{incPct}}%).`;
+        verEl.innerHTML = `<strong class="text-white">Verificación en vivo v1.4 (${{ver.retention_days ?? 365}} d · .jsonl.gz):</strong> ${{ensTxt}} · Nowcast GOES-19 activo en ${{(D.nowcast_boosted || []).length}} quebradas · Archivo: ${{nArch}} bloques / ${{nObs}} obs EMA / ${{nPairs}} pares verificados. <span class="block mt-1 text-[#cbd5e1]">${{metTxt}}</span>`;
       }}
       const rankTB = document.querySelector('#anx-rank-table tbody');
       D.v12_rows.forEach(r => {{
-        rankTB.innerHTML += `<tr class="border-b border-[#1c283d]"><td class="py-1.5 pr-2 font-medium">${{r.name}}</td><td class="py-1.5 px-2 text-[#93a4bd]">${{r.type}}</td><td class="py-1.5 px-2 text-center font-medium" style="color:${{alertCol(r.alert_v12)}}">${{r.alert_v12}}</td><td class="py-1.5 px-2 text-right">${{r.max_p_rain_05_pct}}%</td><td class="py-1.5 px-2 text-right">${{r.max_p_heavy_20_pct}}%</td><td class="py-1.5 px-2 text-right">${{r.cum_p90_48h_mm ?? r.cum_p90_36h_mm}} mm</td><td class="py-1.5 pl-2 text-right">${{r.cum_nwp_48h_mm ?? r.cum_nwp_36h_mm}} mm</td></tr>`;
+        const rp90 = (r.cum_p90_48h_mm === '' || r.cum_p90_48h_mm == null) ? 'N/D' : `${{r.cum_p90_48h_mm}} mm`;
+        rankTB.innerHTML += `<tr class="border-b border-[#1c283d]"><td class="py-1.5 pr-2 font-medium">${{r.name}}</td><td class="py-1.5 px-2 text-[#93a4bd]">${{r.type}}</td><td class="py-1.5 px-2 text-center font-medium" style="color:${{alertCol(r.alert_v12)}}">${{r.alert_v12}}</td><td class="py-1.5 px-2 text-right">${{r.max_p_rain_05_pct}}%</td><td class="py-1.5 px-2 text-right">${{r.max_p_heavy_20_pct}}%</td><td class="py-1.5 px-2 text-right">${{rp90}}</td><td class="py-1.5 pl-2 text-right">${{r.cum_nwp_48h_mm ?? r.cum_nwp_36h_mm}} mm</td></tr>`;
       }});
       const emTB = document.querySelector('#anx-emas-table tbody');
       D.emas.forEach(s => {{
