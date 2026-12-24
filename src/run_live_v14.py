@@ -243,7 +243,8 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
 
     feats_all, _ = build_features_fcst(df_in)
 
-    now_bt = pd.Timestamp.now(tz="UTC").tz_convert(None).floor("3h")
+    # Align to the next COMPLETE future 3h block (no partial block 0!)
+    now_bt = pd.Timestamp.now(tz="UTC").tz_convert(None).ceil("3h")
     future = feats_all[feats_all["block_time"] >= now_bt].copy()
     future = future.sort_values(["station_id", "block_time"]).groupby("station_id").head(16).reset_index(drop=True)
     future["block_idx"] = future.groupby("station_id").cumcount()
