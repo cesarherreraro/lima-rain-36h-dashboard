@@ -95,10 +95,11 @@ def main(res: int = 7) -> None:
                 "name": u["name"],
                 "lat": float(u["lat"]),
                 "lon": float(u["lon"]),
-                "p90": float(r.get("cum_p90_48h_mm", r["cum_p90_36h_mm"])),
+                "elev_m": float(u.get("elev_m", 0.0)),
+                "p90": float(r["cum_p90_48h_mm"]) if r.get("cum_p90_48h_mm") is not None else None,
                 "p05": float(r["max_p_rain_05_pct"]),
                 "p20": float(r["max_p_heavy_20_pct"]),
-                "nwp": float(r.get("cum_nwp_48h_mm", r["cum_nwp_36h_mm"])),
+                "nwp": float(r["cum_nwp_48h_mm"]) if r.get("cum_nwp_48h_mm") is not None else 0.0,
                 "blocks": series_map.get(u["id"], []),
             }
         )
@@ -194,7 +195,11 @@ def main(res: int = 7) -> None:
             sw = sum(raw_w)
             wts = [(w / sw, p) for w, (_, p) in zip(raw_w, dists)]
 
-        p90 = round(sum(w * p["p90"] for w, p in wts), 2)
+        valid_p90 = [(w, p["p90"]) for w, p in wts if p["p90"] is not None]
+        if len(valid_p90) == len(wts):
+            p90 = round(sum(w * v for w, v in valid_p90), 2)
+        else:
+            p90 = None
         p05 = round(sum(w * p["p05"] for w, p in wts), 1)
         p20 = round(sum(w * p["p20"] for w, p in wts), 1)
         nwp = round(sum(w * p["nwp"] for w, p in wts), 2)

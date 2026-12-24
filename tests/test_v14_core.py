@@ -104,6 +104,33 @@ def test_m03_cumulative_quantiles_corr_vs_anticorr() -> None:
     assert q_anti["p90"] < marg_p90_sum, "True cumulative P90 must be < sum of marginal P90s under anticorrelation"
 
 
+def test_a02_fallback_and_negative_excluded() -> None:
+    obs_rows = [
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T18:00:00Z", "rain_mmh": 1.0, "obs_time_source": "fetched_fallback", "qc_status": "diagnostic_fallback_time"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T19:00:00Z", "rain_mmh": -0.5, "obs_time_source": "station", "qc_status": "excluded_negative"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T20:00:00Z", "rain_mmh": 2.0, "obs_time_source": "station", "qc_status": "ok"},
+    ]
+    fc_rows = [
+        {
+            "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
+            "valid_start_utc": "2026-12-23T18:00:00Z", "horizon_h": 3.0,
+            "horizon_bucket": "3-6h", "is_partial_block": False,
+            "p05": 0.5, "p50": 1.0, "p90": 3.0, "nwp": 1.5,
+        }
+    ]
+    res = evaluate_pairs(fc_rows, obs_rows, now_utc=datetime(2026, 12, 23, 22, 0, tzinfo=timezone.utc))
+    assert res["n_verified_pairs"] == 0, "Fallback/negative rows must not produce a valid 3/3 pair"
+    assert res["n_fallback_obs_excluded"] >= 1
+
+
+def test_a02_day_rollover_pet_to_utc() -> None:
+    st = {"date": "23/12/2026", "time": "22:00"}
+    ts, src = parse_senamhi_obs_time_utc(st, "2026-12-24T03:15:00Z")
+    assert src == "station" and ts == "2026-12-24T03:00:00Z"
+    ts_bad, src_bad = parse_senamhi_obs_time_utc({"date": "bad", "time": "99:99"}, "2026-12-24T03:15:00Z")
+    assert src_bad == "fetched_fallback" and ts_bad == "2026-12-24T03:15:00Z"
+
+
 if __name__ == "__main__":
     test_m01_parse_station_pet_to_utc()
     test_m01_exact_3h_sum_example()
@@ -111,4 +138,6 @@ if __name__ == "__main__":
     test_m01_cumulative_counter_reset()
     test_m02_evaluate_pairs_excludes_partial_and_incomplete()
     test_m03_cumulative_quantiles_corr_vs_anticorr()
-    print("OK: TODAS LAS PRUEBAS UNITARIAS M01+M02+M03 PASARON (6/6)")
+    test_a02_fallback_and_negative_excluded()
+    test_a02_day_rollover_pet_to_utc()
+    print("OK: TODAS LAS PRUEBAS UNITARIAS M01+M02+M03+A02 PASARON (8/8)")

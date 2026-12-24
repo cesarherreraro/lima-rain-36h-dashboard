@@ -210,8 +210,16 @@ def evaluate_pairs(
 ) -> dict[str, Any]:
     """Empareja pronósticos vencidos con acumulados completos de 3 h (M01 + M02)."""
     obs_by_sid: dict[str, dict[str, dict[str, Any]]] = {}
+    n_fallback_obs = 0
     for o in obs_rows:
-        if o.get("qc_status") == "excluded_stuck":
+        if o.get("qc_status") in ("excluded_stuck", "excluded_negative", "diagnostic_fallback_time"):
+            if o.get("qc_status") == "diagnostic_fallback_time":
+                n_fallback_obs += 1
+            continue
+        if o.get("obs_time_source") is not None and o.get("obs_time_source") != "station":
+            n_fallback_obs += 1
+            continue
+        if o.get("rain_mmh") is None or float(o["rain_mmh"]) < 0.0:
             continue
         sid = str(o.get("sid"))
         obs_by_sid.setdefault(sid, {})[str(o["obs_hour_utc"])] = o
@@ -260,6 +268,7 @@ def evaluate_pairs(
     metrics["n_incomplete_excluded"] = n_incomplete
     metrics["incomplete_blocks_pct"] = inc_pct
     metrics["n_partial_blocks_excluded"] = n_partial_skipped
+    metrics["n_fallback_obs_excluded"] = n_fallback_obs
     metrics["by_horizon"] = {lbl: _compute_metrics_subset(by_horizon.get(lbl, [])) for lbl, _, _ in HORIZON_BUCKETS}
     if not pairs_complete:
         metrics["note"] = (
@@ -306,7 +315,15 @@ def main() -> None:
         k = (sid, obs_hour_utc)
         if k in obs_keys:
             continue
-        qc_status = "excluded_stuck" if sid in EXCLUDED_STUCK_GAUGES else "ok"
+        pp_f = float(pp)
+        if sid in EXCLUDED_STUCK_GAUGES:
+            qc_status = "excluded_stuck"
+        elif pp_f < 0.0:
+            qc_status = "excluded_negative"
+        elif time_src != "station":
+            qc_status = "diagnostic_fallback_time"
+        else:
+            qc_status = "ok"
         obs_rows.append(
             {
                 "sid": sid,
@@ -318,7 +335,7 @@ def main() -> None:
                 "obs_hour_utc": obs_hour_utc,
                 "obs_time_source": time_src,
                 "fetched_at_utc": fetched_utc,
-                "rain_mmh": float(pp),
+                "rain_mmh": pp_f,
                 "qc_status": qc_status,
             }
         )

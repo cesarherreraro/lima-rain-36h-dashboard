@@ -1,0 +1,50 @@
+name: Ingest Hourly SENAMHI Observations
+
+on:
+  schedule:
+    # Cada hora al minuto 15 UTC (1 llamada API/hora = 24/1,000 cuota diaria)
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-write
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal dependency
+        run: pip install requests
+
+      - name: Fetch hourly SENAMHI EMA readings
+        env:
+          SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
+          SENAMHI_API_BASE: https://interoperabilidad.senamhi.gob.pe/api
+        run: |
+          mkdir -p outputs data/cache
+          python -u src/ingest_obs_hourly.py
+
+      - name: Commit and push updated observation log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add outputs/senamhi_obs_log.jsonl.gz outputs/senamhi_live_snapshot.json
+          if git diff --cached --quiet; then
+            echo "Sin observaciones nuevas"
+          else
+            git commit -m "Auto-ingest hourly SENAMHI obs $(date -u +'%Y-%m-%d %H:%MZ')"
+            git push
+          fi

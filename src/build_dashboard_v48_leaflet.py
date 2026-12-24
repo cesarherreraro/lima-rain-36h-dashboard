@@ -685,24 +685,27 @@ def main() -> None:
         svg.innerHTML = out;
         document.getElementById('hyeto-note').textContent = obj.note || '';
 
-        // Strictly calculated analysis
+        // Strictly calculated analysis (A03: NO sum of marginal P90s!)
         const p90 = series.map(x => x[0]), p50 = series.map(x => x[1]), nwp = series.map(x => x[2]), p05 = series.map(x => x[3]), p20 = series.map(x => x[4]);
-        const sum90 = p90.reduce((a, b) => a + b, 0), sumNwp = nwp.reduce((a, b) => a + b, 0);
+        const sumNwp = nwp.reduce((a, b) => a + b, 0);
         const max90 = Math.max(...p90, 0), pk = p90.indexOf(max90);
         const max05 = Math.max(...p05, 0), max20 = Math.max(...p20, 0);
+        const p90Cum = (obj.p90_cum != null && !Number.isNaN(Number(obj.p90_cum))) ? Number(obj.p90_cum) : null;
         const bullets = [];
-        if (sum90 < 0.2 && max05 < 5.0) {{
-          bullets.push(`• <b>Sin señal significativa (${{D.horizon_h}} h):</b> todos los bloques bajo <code>0.2 mm</code> (máx. <code>${{max90.toFixed(2)}} mm/3h</code>) y <code>5%</code> (máx. <code>${{max05.toFixed(1)}}%</code>).`);
+        if (max90 < 0.2 && max05 < 5.0) {{
+          bullets.push(`• <b>Sin señal significativa (${{D.horizon_h}} h):</b> todos los bloques bajo <code>0.2 mm/3h</code> (máx. <code>${{max90.toFixed(2)}} mm/3h</code>) y <code>5%</code> (máx. <code>${{max05.toFixed(1)}}%</code>).`);
         }} else {{
-          const share = sum90 > 0 ? (max90 / sum90) * 100 : 0;
-          bullets.push(`• <b>Pico 3 h:</b> <b>${{labels[pk] || 'B'+(pk+1)}}</b> con <code>${{max90.toFixed(2)}} mm/3h</code> (<b>${{share.toFixed(0)}}%</b> del acumulado P90 ${{D.horizon_h}} h: <code>${{sum90.toFixed(2)}} mm</code>).`);
+          const cumTxt = p90Cum != null ? `<code>${{p90Cum.toFixed(2)}} mm</code> (ensamble exacto 102m)` : `<code>N/D (modo degradado)</code>`;
+          bullets.push(`• <b>Pico 3 h:</b> <b>${{labels[pk] || 'B'+(pk+1)}}</b> con <code>${{max90.toFixed(2)}} mm/3h</code> (P90 marginal del bloque). <b>Acumulado P90 ${{D.horizon_h}} h:</b> ${{cumTxt}}.`);
           if (p50.length > pk) bullets.push(`• <b>Dispersión en el pico:</b> P90 − P50 = <code>${{Math.max(0, max90 - p50[pk]).toFixed(2)}} mm/3h</code> (P50 = <code>${{p50[pk].toFixed(2)}} mm/3h</code>).`);
           const n20 = p05.filter(v => v >= 20).length, nH = p20.filter(v => v >= 10).length;
           bullets.push(`• <b>Persistencia:</b> <b>${{n20}}</b>/${{p05.length}} bloques con P(≥0.5) ≥ 20% (máx. <code>${{max05.toFixed(1)}}%</code>)` + (nH > 0 ? `; <b>${{nH}}</b> con P(≥2.0) ≥ 10% (máx. <code>${{max20.toFixed(1)}}%</code>).` : '.'));
         }}
-        if (sumNwp > 0.05) {{
-          const diff = ((sum90 - sumNwp) / sumNwp) * 100, ratio = sum90 / sumNwp;
-          bullets.push(`• <b>Vs. NWP crudo (${{D.horizon_h}} h):</b> <code>${{sum90.toFixed(2)}}</code> vs <code>${{sumNwp.toFixed(2)}} mm</code> (${{diff >= 0 ? '+' : ''}}${{diff.toFixed(0)}}%, <code>×${{ratio.toFixed(2)}}</code>).`);
+        if (sumNwp > 0.05 && p90Cum != null) {{
+          const diff = ((p90Cum - sumNwp) / sumNwp) * 100, ratio = p90Cum / sumNwp;
+          bullets.push(`• <b>Vs. NWP crudo (${{D.horizon_h}} h):</b> <code>${{p90Cum.toFixed(2)}}</code> vs <code>${{sumNwp.toFixed(2)}} mm</code> (${{diff >= 0 ? '+' : ''}}${{diff.toFixed(0)}}%, <code>×${{ratio.toFixed(2)}}</code>).`);
+        }} else if (sumNwp > 0.05) {{
+          bullets.push(`• <b>NWP crudo (${{D.horizon_h}} h):</b> <code>${{sumNwp.toFixed(2)}} mm</code> (P90 acumulado N/D sin ensamble).`);
         }}
         if (obj.tb !== null && obj.tb !== undefined && !Number.isNaN(Number(obj.tb))) {{
           const t = Number(obj.tb);
@@ -727,7 +730,8 @@ def main() -> None:
             ['Máx. P≥0.5', `${{h.p05.toFixed(1)}}%`],
             ['ERIS / Byp', `${{h.er}} / ${{h.pa}}`],
           ],
-          note: `Serie interpolada (IDW, k=4) desde las 68 unidades v1.4-FCST. EMA más cercana: ${{h.ema}}.`,
+          note: `Serie interpolada (IDW, k=4) desde las 68 unidades v1.4-FCST. EMA más cercana: ${{h.ema}}. P90 H3 es interpolado (no cuantil local validado).`,
+          p90_cum: h.p90,
           tb: h.tb,
           s: h.s,
         }});
@@ -745,6 +749,7 @@ def main() -> None:
             ['Máx. P≥2.0', `${{q.p20.toFixed(1)}}%`],
           ],
           note: 'Pronóstico directo v1.4-FCST (Tweedie regional + cuantiles exactos de ensamble 102m + GOES-19 ΔTb/Δt).',
+          p90_cum: q.p90_48,
           tb: q.tb,
           s: q.s,
         }});
@@ -762,6 +767,7 @@ def main() -> None:
             ['Máx. P≥2.0', `${{dd.p20.toFixed(1)}}%`],
           ],
           note: 'Pronóstico directo v1.4-FCST para el centroide oficial del distrito.',
+          p90_cum: dd.p90_48,
           tb: null,
           s: dd.s,
         }});
@@ -813,11 +819,16 @@ def main() -> None:
           layers.h3.clearLayers();
           D.h3_hexes.forEach(h => {{
             const latlngs = h.b.map(([lon, lat]) => [lat, lon]);
-            const col = mode === 'p90' ? colorP90(h.p90 ?? 0) : (mode === 'tb' ? colorTb(h.tb) : colorEris(h.er));
-            const op = col === 'transparent' ? 0.0 : (mode === 'p90' ? ((h.p90 ?? 0) >= 0.3 ? 0.40 : 0.08) : 0.44);
+            const isND = mode === 'p90' && (h.p90 == null || Number.isNaN(Number(h.p90)));
+            const col = isND ? '#475569' : (mode === 'p90' ? colorP90(h.p90) : (mode === 'tb' ? colorTb(h.tb) : colorEris(h.er)));
+            const op = col === 'transparent' ? 0.0 : (isND ? 0.22 : (mode === 'p90' ? (h.p90 >= 0.3 ? 0.40 : 0.08) : 0.44));
             const poly = L.polygon(latlngs, {{
-              color: '#334155', weight: 0.55, opacity: 0.55,
-              fillColor: col === 'transparent' ? '#000' : col, fillOpacity: op,
+              color: isND ? '#94a3b8' : '#334155',
+              weight: isND ? 0.8 : 0.55,
+              opacity: isND ? 0.75 : 0.55,
+              dashArray: isND ? '3,3' : null,
+              fillColor: col === 'transparent' ? '#000' : col,
+              fillOpacity: op,
             }});
             poly.bindTooltip(
               `<b>${{h.lbl}}</b> · Conf: <b>${{h.conf ?? 'N/D'}}</b><br>P90 ${{D.horizon_h}}h: <b>${{fmtP90(h.p90)}}</b> · P≥0.5: <b>${{h.p05}}%</b><br>GOES-19: <b>${{h.tb}} °C</b> · ERIS MA: ${{h.er}}`,
