@@ -69,7 +69,8 @@ def load_senamhi_8st_3h_strict() -> tuple[pd.DataFrame, dict[str, int]]:
     sen = sen[sen["station_id"].isin(VALID_8_GAUGES) & sen["rain_mmh"].notna()].copy()
     sen["rain_mmh"] = pd.to_numeric(sen["rain_mmh"], errors="coerce")
     sen = sen[sen["rain_mmh"].notna()]
-    sen["ts_utc"] = pd.to_datetime(sen["time_utc"])
+    sen["ts_utc"] = pd.to_datetime(sen["time_utc"]).dt.floor("h")
+    sen = sen.drop_duplicates(subset=["station_id", "ts_utc"], keep="first")
     sen["block_time"] = sen["ts_utc"].dt.floor("3h")
     g = (
         sen.groupby(["station_id", "station_name", "block_time"], as_index=False)

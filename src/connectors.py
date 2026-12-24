@@ -595,7 +595,7 @@ def fetch_live_forecasts_68_units(units: list[dict[str, Any]]) -> tuple[pd.DataF
 
     det_df = pd.concat(det_frames, ignore_index=True)
 
-    print(f"[LIVE] Descargando ensamble 102 miembros (ECMWF IFS + AIFS IA, 36h) para {len(units)} unidades...")
+    print(f"[LIVE] Descargando ensamble 102 miembros (ECMWF IFS + AIFS IA, 72h) para {len(units)} unidades...")
     ens_frames: list[pd.DataFrame] = []
     n_members_detected = 0
     chunk_ens = 10
@@ -603,46 +603,51 @@ def fetch_live_forecasts_68_units(units: list[dict[str, Any]]) -> tuple[pd.DataF
         chunk = units[i : i + chunk_ens]
         lats = ",".join(f"{u['lat']:.4f}" for u in chunk)
         lons = ",".join(f"{u['lon']:.4f}" for u in chunk)
-        items = _normalize_om_response(
-            http_get_json_cached(
-                "https://ensemble-api.open-meteo.com/v1/ensemble",
-                params={
-                    "latitude": lats,
-                    "longitude": lons,
-                    "hourly": "precipitation",
-                    "models": "ecmwf_ifs025,ecmwf_aifs025",
-                    "forecast_hours": 36,
-                    "timezone": "GMT",
-                },
-                ttl_seconds=1800,
-                timeout=60,
+        try:
+            items = _normalize_om_response(
+                http_get_json_cached(
+                    "https://ensemble-api.open-meteo.com/v1/ensemble",
+                    params={
+                        "latitude": lats,
+                        "longitude": lons,
+                        "hourly": "precipitation",
+                        "models": "ecmwf_ifs025,ecmwf_aifs025",
+                        "forecast_hours": 72,
+                        "timezone": "GMT",
+                    },
+                    ttl_seconds=1800,
+                    timeout=60,
+                )
             )
-        )
+        except Exception as exc:
+            print(f"[WARN] Lote ensamble {i}-{i+len(chunk)} falló ({exc}); continuando en modo degradado parcial.")
+            continue
         for u, item in zip(chunk, items):
             h = item.get("hourly", {})
             times = pd.to_datetime(h.get("time", []))
-            member_keys = [k for k in h.keys() if k != "time"]
+            member_keys = sorted(k for k in h.keys() if k != "time")
             if not member_keys or len(times) == 0:
                 continue
             n_members_detected = max(n_members_detected, len(member_keys))
             mat = np.vstack([pd.to_numeric(h[k], errors="coerce").astype(float) for k in member_keys])
-            mat = np.nan_to_num(mat, nan=0.0)
-            # Compute 3-hour block indices directly on the 36 hourly steps
+            # Preserve NaN as None in JSON so downstream strictly detects incomplete hours/members
             edf = pd.DataFrame(
                 {
                     "time": times,
                     "unit_id": u["id"],
-                    "ens_mean": np.mean(mat, axis=0),
-                    "ens_std": np.std(mat, axis=0),
-                    "ens_p50": np.percentile(mat, 50, axis=0),
-                    "ens_p75": np.percentile(mat, 75, axis=0),
-                    "ens_p90": np.percentile(mat, 90, axis=0),
-                    "ens_p95": np.percentile(mat, 95, axis=0),
-                    "ens_max": np.max(mat, axis=0),
+                    "ens_mean": np.nanmean(mat, axis=0),
+                    "ens_std": np.nanstd(mat, axis=0),
+                    "ens_p50": np.nanpercentile(mat, 50, axis=0),
+                    "ens_p75": np.nanpercentile(mat, 75, axis=0),
+                    "ens_p90": np.nanpercentile(mat, 90, axis=0),
+                    "ens_p95": np.nanpercentile(mat, 95, axis=0),
+                    "ens_max": np.nanmax(mat, axis=0),
                 }
             )
-            # Store exact raw matrix JSON for proper 3-hour cumulative aggregation & exceedance probabilities
-            edf["members_json"] = [json.dumps([round(float(x), 3) for x in mat[:, t]]) for t in range(len(times))]
+            edf["members_json"] = [
+                json.dumps([round(float(x), 3) if np.isfinite(x) else None for x in mat[:, t]])
+                for t in range(len(times))
+            ]
             ens_frames.append(edf)
 
     ens_df = pd.concat(ens_frames, ignore_index=True) if ens_frames else pd.DataFrame()

@@ -33,9 +33,12 @@ def main() -> None:
     fetched_utc = snap.get("fetched_at_utc") or now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     obs_rows = _load_jsonl_any(OBS_LOG_GZ_PATH)
-    obs_keys = {(str(r.get("sid")), str(r.get("obs_hour_utc"))) for r in obs_rows}
+    obs_map: dict[tuple[str, str], dict] = {
+        (str(r.get("sid")), str(r.get("obs_hour_utc"))): r for r in obs_rows
+    }
 
     new_obs = 0
+    replaced_obs = 0
     fallback_count = 0
     for s in snap.get("stations", []):
         sid = str(s.get("stationId"))
@@ -47,8 +50,6 @@ def main() -> None:
             fallback_count += 1
         obs_hour_utc = obs_time_utc[:13] + ":00:00Z"
         k = (sid, obs_hour_utc)
-        if k in obs_keys:
-            continue
         pp_f = float(pp)
         if sid in EXCLUDED_STUCK_GAUGES:
             qc_status = "excluded_stuck"
@@ -58,27 +59,32 @@ def main() -> None:
             qc_status = "diagnostic_fallback_time"
         else:
             qc_status = "ok"
-        obs_rows.append(
-            {
-                "sid": sid,
-                "name": s.get("name"),
-                "lat": float(s["latitude"]),
-                "lon": float(s["longitude"]),
-                "elev_m": float(s["altitude"]) if s.get("altitude") is not None else None,
-                "obs_time_utc": obs_time_utc,
-                "obs_hour_utc": obs_hour_utc,
-                "obs_time_source": time_src,
-                "fetched_at_utc": fetched_utc,
-                "rain_mmh": pp_f,
-                "qc_status": qc_status,
-            }
-        )
-        obs_keys.add(k)
-        new_obs += 1
+        existing = obs_map.get(k)
+        if existing is not None:
+            # Allow a valid official reading to replace a diagnostic/negative row
+            if qc_status == "ok" and existing.get("qc_status") != "ok":
+                replaced_obs += 1
+            else:
+                continue
+        else:
+            new_obs += 1
+        obs_map[k] = {
+            "sid": sid,
+            "name": s.get("name"),
+            "lat": float(s["latitude"]),
+            "lon": float(s["longitude"]),
+            "elev_m": float(s["altitude"]) if s.get("altitude") is not None else None,
+            "obs_time_utc": obs_time_utc,
+            "obs_hour_utc": obs_hour_utc,
+            "obs_time_source": time_src,
+            "fetched_at_utc": fetched_utc,
+            "rain_mmh": pp_f,
+            "qc_status": qc_status,
+        }
 
-    obs_rows = _save_jsonl_gz(OBS_LOG_GZ_PATH, obs_rows, cutoff_iso, "obs_hour_utc")
+    obs_rows = _save_jsonl_gz(OBS_LOG_GZ_PATH, list(obs_map.values()), cutoff_iso, "obs_hour_utc")
     print(
-        f"[INGEST-OBS] OK: obs_total={len(obs_rows)} (+{new_obs} nuevas), "
+        f"[INGEST-OBS] OK: obs_total={len(obs_rows)} (+{new_obs} nuevas, {replaced_obs} actualizadas), "
         f"fallback_time={fallback_count}, archivo={OBS_LOG_GZ_PATH.name}"
     )
 

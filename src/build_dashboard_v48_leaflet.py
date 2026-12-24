@@ -99,8 +99,8 @@ def main() -> None:
             "alert": r.get("alert_v12", "VERDE"),
             "p05": float(r.get("max_p_rain_05_pct", 0)),
             "p20": float(r.get("max_p_heavy_20_pct", 0)),
-            "p90_48": float(r.get("cum_p90_48h_mm", r.get("cum_p90_36h_mm", 0))),
-            "nwp_48": float(r.get("cum_nwp_48h_mm", r.get("cum_nwp_36h_mm", 0))),
+            "p90_48": float(r["cum_p90_48h_mm"]) if r.get("cum_p90_48h_mm") is not None else None,
+            "nwp_48": float(r["cum_nwp_48h_mm"]) if r.get("cum_nwp_48h_mm") is not None else 0.0,
             "s": [
                 [
                     round(float(b["p90"]), 2),
@@ -138,6 +138,7 @@ def main() -> None:
         "n_blocks": len(sample_blks),
         "window_start_utc": fc["forecast_window_start_utc"],
         "window_end_utc": fc["forecast_window_end_utc"],
+        "window_end_exclusive_utc": fc.get("forecast_window_end_exclusive_utc") or fc["forecast_window_end_utc"],
         "generated_utc": fc["generated_utc"],
         "alert_counts": fc["alert_counts"],
         "labels_pet": h3_bundle.get("labels_pet", []),
@@ -474,7 +475,7 @@ def main() -> None:
       <div class="p-4 pt-3 border-t border-[#233047] space-y-5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs text-[#93a4bd] mr-1">Exportar datos:</span>
-          <button id="dl-v12" type="button" class="btn-action">↓ Pronóstico v1.3 (CSV)</button>
+          <button id="dl-v12" type="button" class="btn-action">↓ Pronóstico v1.4 (CSV)</button>
           <button id="dl-h3" type="button" class="btn-action">↓ 873 Hexágonos H3 (CSV)</button>
           <button id="dl-emas" type="button" class="btn-action">↓ EMAs en vivo (CSV)</button>
         </div>
@@ -482,7 +483,7 @@ def main() -> None:
         <div id="anx-ver-strip" class="rounded-lg border border-[#233047] bg-[#0d1524] p-3 text-xs text-[#93a4bd]"></div>
 
         <div class="rounded-lg border border-[#233047] p-3.5 space-y-2.5">
-          <h3 class="kpi-label">Ranking v1.3-FCST (68 unidades · {horizon_h} h)</h3>
+          <h3 class="kpi-label">Ranking v1.4-FCST (68 unidades · {horizon_h} h)</h3>
           <div class="overflow-x-auto max-h-72 overflow-y-auto">
             <table class="w-full text-xs border-collapse tabular" id="anx-rank-table">
               <thead class="sticky top-0 bg-[#111a2b]">
@@ -592,7 +593,7 @@ def main() -> None:
 
       // Header metadata + flat read-only alert KPIs (hora local Perú)
       document.getElementById('hdr-sub').textContent =
-        `${{fmtPET(D.window_start_utc)}} → ${{fmtPET(D.window_end_utc)}} (${{D.horizon_h}} h) · Actualizado ${{fmtPET(D.generated_utc)}}`;
+        `${{fmtPET(D.window_start_utc)}} → ${{fmtPET(D.window_end_exclusive_utc || D.window_end_utc)}} (${{D.horizon_h}} h) · Actualizado ${{fmtPET(D.generated_utc)}}`;
       const ha = document.getElementById('hdr-alerts');
       ['ROJO', 'NARANJA', 'AMARILLO', 'VERDE'].forEach(k => {{
         const c = (D.alert_counts || {{}})[k] || 0;
@@ -695,7 +696,8 @@ def main() -> None:
         if (max90 < 0.2 && max05 < 5.0) {{
           bullets.push(`• <b>Sin señal significativa (${{D.horizon_h}} h):</b> todos los bloques bajo <code>0.2 mm/3h</code> (máx. <code>${{max90.toFixed(2)}} mm/3h</code>) y <code>5%</code> (máx. <code>${{max05.toFixed(1)}}%</code>).`);
         }} else {{
-          const cumTxt = p90Cum != null ? `<code>${{p90Cum.toFixed(2)}} mm</code> (ensamble exacto 102m)` : `<code>N/D (modo degradado)</code>`;
+          const srcLbl = obj.is_idw ? 'interpolado IDW desde 68 unidades' : 'ensamble validado 48/48 h';
+          const cumTxt = p90Cum != null ? `<code>${{p90Cum.toFixed(2)}} mm</code> (${{srcLbl}})` : `<code>N/D (modo degradado / cobertura incompleta)</code>`;
           bullets.push(`• <b>Pico 3 h:</b> <b>${{labels[pk] || 'B'+(pk+1)}}</b> con <code>${{max90.toFixed(2)}} mm/3h</code> (P90 marginal del bloque). <b>Acumulado P90 ${{D.horizon_h}} h:</b> ${{cumTxt}}.`);
           if (p50.length > pk) bullets.push(`• <b>Dispersión en el pico:</b> P90 − P50 = <code>${{Math.max(0, max90 - p50[pk]).toFixed(2)}} mm/3h</code> (P50 = <code>${{p50[pk].toFixed(2)}} mm/3h</code>).`);
           const n20 = p05.filter(v => v >= 20).length, nH = p20.filter(v => v >= 10).length;
@@ -705,7 +707,7 @@ def main() -> None:
           const diff = ((p90Cum - sumNwp) / sumNwp) * 100, ratio = p90Cum / sumNwp;
           bullets.push(`• <b>Vs. NWP crudo (${{D.horizon_h}} h):</b> <code>${{p90Cum.toFixed(2)}}</code> vs <code>${{sumNwp.toFixed(2)}} mm</code> (${{diff >= 0 ? '+' : ''}}${{diff.toFixed(0)}}%, <code>×${{ratio.toFixed(2)}}</code>).`);
         }} else if (sumNwp > 0.05) {{
-          bullets.push(`• <b>NWP crudo (${{D.horizon_h}} h):</b> <code>${{sumNwp.toFixed(2)}} mm</code> (P90 acumulado N/D sin ensamble).`);
+          bullets.push(`• <b>NWP crudo (${{D.horizon_h}} h):</b> <code>${{sumNwp.toFixed(2)}} mm</code> (P90 acumulado N/D sin ensamble completo).`);
         }}
         if (obj.tb !== null && obj.tb !== undefined && !Number.isNaN(Number(obj.tb))) {{
           const t = Number(obj.tb);
@@ -731,6 +733,7 @@ def main() -> None:
             ['ERIS / Byp', `${{h.er}} / ${{h.pa}}`],
           ],
           note: `Serie interpolada (IDW, k=4) desde las 68 unidades v1.4-FCST. EMA más cercana: ${{h.ema}}. P90 H3 es interpolado (no cuantil local validado).`,
+          is_idw: true,
           p90_cum: h.p90,
           tb: h.tb,
           s: h.s,
@@ -860,7 +863,7 @@ def main() -> None:
         D.quebradas.forEach(q => {{
           const m = L.circleMarker([q.lat, q.lon], {{
             radius: 7, color: '#0f172a', weight: 1.6, fillColor: alertCol(q.alert), fillOpacity: 0.96,
-          }}).bindTooltip(`<b>▲ ${{q.id}} · ${{q.name}}</b><br>Alerta: <b>${{q.alert}}</b> · P90: ${{q.p90_48}} mm · GOES: ${{q.tb ?? '—'}} °C`);
+          }}).bindTooltip(`<b>▲ ${{q.id}} · ${{q.name}}</b><br>Alerta: <b>${{q.alert}}</b> · P90: ${{fmtP90(q.p90_48)}} · GOES: ${{q.tb ?? '—'}} °C`);
           m.on('click', () => selectQuebrada(q));
           m.addTo(layers.q);
         }});
@@ -926,23 +929,24 @@ def main() -> None:
         mapEl.innerHTML = '<div class="p-6 text-sm text-slate-300 bg-slate-800 rounded-xl h-full flex items-center justify-center text-center">No se pudo cargar Leaflet. Revisa tu conexión a internet para ver el mapa base callejero.</div>';
       }}
 
-      // Initial selection: highest-P90 quebrada (highlights its chip clearly!)
-      const bestQ = [...D.quebradas].sort((a, b) => ((b.p90_48 ?? b.p05) - (a.p90_48 ?? a.p05)))[0];
+      // Initial selection: highest alert rank first, then P90 (never mix % and mm!)
+      const aRank = l => ({{ ROJO: 3, NARANJA: 2, AMARILLO: 1, VERDE: 0 }})[l] ?? 0;
+      const bestQ = [...D.quebradas].sort((a, b) => (aRank(b.alert) - aRank(a.alert)) || ((b.p90_48 ?? -1) - (a.p90_48 ?? -1)) || (b.p05 - a.p05))[0];
       if (bestQ) selectQuebrada(bestQ);
 
       // Populate Anexo tables
       const ver = D.live_verification || {{}};
       const vm = ver.metrics || {{}};
-      const ensTxt = D.ens_fused ? `Ensamble exacto activo (${{D.ens_members}} miembros)` : 'MODO DEGRADADO (P90 acumulado = N/D)';
+      const ensTxt = D.ens_fused ? `Ensamble validado (${{D.ens_members}} miembros)` : 'MODO DEGRADADO (P90 acumulado = N/D)';
       const nArch = ver.archive_rows ?? ver.archive_entries ?? 0;
       const nObs = ver.obs_rows ?? ver.obs_entries ?? 0;
       const nPairs = vm.n_verified_pairs ?? 0;
-      const incPct = vm.incomplete_blocks_pct ?? 0;
+      const incTxt = vm.incomplete_blocks_pct == null ? 'N/D (sin bloques elegibles)' : `${{vm.incomplete_blocks_pct}}%`;
       const verEl = document.getElementById('anx-ver-strip');
       if (verEl) {{
         const metTxt = nPairs > 0
-          ? `MAE: ${{fmt(vm.mae_p50_mm3h,2)}} mm/3h · Brier(≥0.5): ${{fmt(vm.brier_05,3)}} · Cov90: ${{fmt((vm.empirical_p90_coverage ?? 0)*100,1)}}% · Bloques incompletos excluidos: ${{incPct}}%`
-          : `Acumulando bloques completos 3/3 h (0 llamadas extra a SENAMHI; incompletos excluidos: ${{incPct}}%).`;
+          ? `MAE: ${{fmt(vm.mae_p50_mm3h,2)}} mm/3h · Brier(≥0.5): ${{fmt(vm.brier_05,3)}} · Cov90: ${{fmt((vm.empirical_p90_coverage ?? 0)*100,1)}}% · Incompletos: ${{incTxt}} · Estaciones únicas: ${{vm.unique_stations_in_pairs ?? 0}}`
+          : `Acumulando bloques completos 3/3 h (ingesta horaria activa; incompletos: ${{incTxt}}).`;
         verEl.innerHTML = `<strong class="text-white">Verificación en vivo v1.4 (${{ver.retention_days ?? 365}} d · .jsonl.gz):</strong> ${{ensTxt}} · Nowcast GOES-19 activo en ${{(D.nowcast_boosted || []).length}} quebradas · Archivo: ${{nArch}} bloques / ${{nObs}} obs EMA / ${{nPairs}} pares verificados. <span class="block mt-1 text-[#cbd5e1]">${{metTxt}}</span>`;
       }}
       const rankTB = document.querySelector('#anx-rank-table tbody');
@@ -977,8 +981,8 @@ def main() -> None:
         a.href = URL.createObjectURL(new Blob([csv], {{ type: 'text/csv;charset=utf-8;' }}));
         a.download = name; a.click();
       }}
-      document.getElementById('dl-v12').addEventListener('click', () => dlCSV('lima_v13_48h_68_unidades.csv', D.v12_rows));
-      document.getElementById('dl-h3').addEventListener('click', () => dlCSV('lima_h3_res7_873_48h.csv', D.h3_hexes.map(h => ({{ h3: h.h3, zona: h.lbl, p90_48h_mm: h.p90, p05_max_pct: h.p05, p20_max_pct: h.p20, nwp_48h_mm: h.nwp, goes19_tb_c: h.tb, eris_muy_alto: h.er, bypasses: h.pa, puentes: h.pu, ema: h.ema }}))));
+      document.getElementById('dl-v12').addEventListener('click', () => dlCSV('lima_v14_48h_68_unidades.csv', D.v12_rows));
+      document.getElementById('dl-h3').addEventListener('click', () => dlCSV('lima_h3_res7_873_48h.csv', D.h3_hexes.map(h => ({{ h3: h.h3, zona: h.lbl, confianza: h.conf ?? 'N/D', conf_razon: h.conf_r ?? '', p90_48h_mm: h.p90 ?? 'N/D', p05_max_pct: h.p05, p20_max_pct: h.p20, nwp_48h_mm: h.nwp, goes19_tb_c: h.tb, eris_muy_alto: h.er, bypasses: h.pa, puentes: h.pu, ema: h.ema }}))));
       document.getElementById('dl-emas').addEventListener('click', () => dlCSV('senamhi_emas_vivo.csv', D.emas));
     }})();
   </script>

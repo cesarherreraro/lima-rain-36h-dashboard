@@ -58,13 +58,17 @@ def alert_level_v14(max_p05: float, max_p20: float, max_p90_3h: float, is_quebra
 
 
 def compute_cumulative_from_member_matrix(mat_t_by_m: np.ndarray) -> dict[str, float] | None:
-    """Dado un arreglo ``(n_steps, n_members)``, suma cada miembro y calcula cuantiles exactos."""
+    """Dado un arreglo ``(n_steps, n_members)``, suma cada miembro y calcula cuantiles exactos.
+
+    Rechaza cualquier valor no finito (NaN/inf) en lugar de convertirlo silenciosamente a 0.
+    """
     if mat_t_by_m is None or mat_t_by_m.size == 0 or mat_t_by_m.ndim != 2:
         return None
     if mat_t_by_m.shape[0] == 0 or mat_t_by_m.shape[1] == 0:
         return None
-    clean = np.nan_to_num(mat_t_by_m, nan=0.0)
-    clean = np.maximum(clean, 0.0)
+    if not np.all(np.isfinite(mat_t_by_m)):
+        return None
+    clean = np.maximum(mat_t_by_m, 0.0)
     cum = np.sum(clean, axis=0)
     p50 = float(np.percentile(cum, 50))
     p90 = float(max(np.percentile(cum, 90), p50))
@@ -83,8 +87,13 @@ def compute_cumulative_from_member_matrix(mat_t_by_m: np.ndarray) -> dict[str, f
 def _aggregate_ensemble_3h_and_cum(
     ens_df_h: pd.DataFrame,
     future_blocks_by_unit: dict[str, list[pd.Timestamp]],
-) -> tuple[pd.DataFrame, dict[str, dict[str, dict[str, float]]]]:
-    """Agrega miembros del ensamble a bloques 3 h Y a acumulados exactos 36 h / 48 h."""
+) -> tuple[pd.DataFrame, dict[str, dict[str, Any]]]:
+    """Agrega miembros del ensamble exigiendo horas únicas, consecutivas y finitas.
+
+    - Bloque de 3 h: exige las 3 horas exactas ``[bt, bt+1h, bt+2h]``.
+    - Acumulado 36 h: exige 12 bloques completos = **36 horas únicas finitas**.
+    - Acumulado 48 h: exige 16 bloques completos = **48 horas únicas finitas**.
+    """
     if ens_df_h is None or ens_df_h.empty or "members_json" not in ens_df_h.columns:
         return pd.DataFrame(), {}
 
@@ -92,30 +101,51 @@ def _aggregate_ensemble_3h_and_cum(
     tmp["time"] = pd.to_datetime(tmp["time"])
     if tmp["time"].dt.tz is not None:
         tmp["time"] = tmp["time"].dt.tz_convert(None)
+    tmp["time"] = tmp["time"].dt.floor("h")
     tmp["block_time"] = tmp["time"].dt.floor("3h")
     tmp["station_id"] = tmp["unit_id"].astype(str)
+    # Deduplicate by (station_id, hour) keeping first valid row
+    tmp = tmp.drop_duplicates(subset=["station_id", "time"], keep="first")
 
     rows_3h: list[dict[str, Any]] = []
-    cum_by_unit: dict[str, dict[str, dict[str, float]]] = {}
+    cum_by_unit: dict[str, dict[str, Any]] = {}
 
     for sid, grp_u in tmp.groupby("station_id", sort=False):
-        target_bts = future_blocks_by_unit.get(str(sid), [])
-        bts_36 = set(target_bts[:12])
-        bts_48 = set(target_bts[:16])
+        target_bts = sorted(future_blocks_by_unit.get(str(sid), []))
+        bts_36 = target_bts[:12]
+        bts_48 = target_bts[:16]
 
-        # Build per-block member vectors for exact cumulative sum across members
         block_cum_map: dict[pd.Timestamp, np.ndarray] = {}
+        hour_count_by_block: dict[pd.Timestamp, int] = {}
         for bt, grp in grp_u.groupby("block_time", sort=False):
+            expected_hrs = {bt + pd.Timedelta(hours=h) for h in range(3)}
+            present_hrs = set(grp["time"])
+            hour_count_by_block[bt] = len(expected_hrs & present_hrs)
+            if not expected_hrs.issubset(present_hrs):
+                continue  # Incomplete 3h block -> never treat as valid 3h sum
+            grp_sorted = grp[grp["time"].isin(expected_hrs)].sort_values("time")
             try:
-                mats = [np.asarray(json.loads(mj), dtype=float) for mj in grp["members_json"]]
-                min_len = min(len(m) for m in mats)
-                if min_len == 0:
+                raw_lists = [json.loads(mj) for mj in grp_sorted["members_json"]]
+                # Require identical non-empty member count and all finite values
+                lens = {len(r) for r in raw_lists}
+                if len(lens) != 1:
                     continue
-                arr = np.vstack([m[:min_len] for m in mats])
-                stats = compute_cumulative_from_member_matrix(arr)
+                n_m = next(iter(lens))
+                if n_m == 0:
+                    continue
+                arr = np.array(
+                    [[np.nan if v is None else float(v) for v in r] for r in raw_lists],
+                    dtype=float,
+                )
+                # Keep only members finite across all 3 hours of the block
+                finite_cols = np.all(np.isfinite(arr), axis=0)
+                if not finite_cols.any():
+                    continue
+                stats = compute_cumulative_from_member_matrix(arr[:, finite_cols])
                 if stats is None:
                     continue
-                block_cum_map[bt] = np.sum(np.maximum(np.nan_to_num(arr, nan=0.0), 0.0), axis=0)
+                if np.all(finite_cols):
+                    block_cum_map[bt] = np.sum(np.maximum(arr, 0.0), axis=0)
                 rows_3h.append(
                     {
                         "station_id": str(sid),
@@ -132,22 +162,28 @@ def _aggregate_ensemble_3h_and_cum(
             except Exception:
                 continue
 
-        # Exact cumulative quantiles 36h and 48h from member-summed blocks
-        unit_cum: dict[str, dict[str, float]] = {}
-        for label, bt_set in (("36h", bts_36), ("48h", bts_48)):
-            vecs = [block_cum_map[bt] for bt in sorted(bt_set) if bt in block_cum_map]
-            if not vecs:
+        hrs_36 = sum(hour_count_by_block.get(bt, 0) for bt in bts_36)
+        hrs_48 = sum(hour_count_by_block.get(bt, 0) for bt in bts_48)
+        unit_cum: dict[str, Any] = {"hours_36": hrs_36, "hours_48": hrs_48, "members_valid": 0}
+        for label, bt_list, req_blocks in (("36h", bts_36, 12), ("48h", bts_48, 16)):
+            if len(bt_list) < req_blocks:
                 continue
-            min_m = min(len(v) for v in vecs)
-            if min_m == 0:
+            if not all(bt in block_cum_map for bt in bt_list):
                 continue
-            mat_b = np.vstack([v[:min_m] for v in vecs])
+            vecs = [block_cum_map[bt] for bt in bt_list]
+            lens_m = {len(v) for v in vecs}
+            if len(lens_m) != 1:
+                continue
+            n_m_valid = next(iter(lens_m))
+            mat_b = np.vstack(vecs)
             c_stats = compute_cumulative_from_member_matrix(mat_b)
             if c_stats is not None:
                 c_stats["n_blocks_covered"] = float(len(vecs))
+                c_stats["n_hours_covered"] = float(len(vecs) * 3)
+                c_stats["n_members_valid"] = float(n_m_valid)
                 unit_cum[label] = c_stats
-        if unit_cum:
-            cum_by_unit[str(sid)] = unit_cum
+                unit_cum["members_valid"] = max(unit_cum["members_valid"], n_m_valid)
+        cum_by_unit[str(sid)] = unit_cum
 
     return pd.DataFrame(rows_3h), cum_by_unit
 
@@ -298,16 +334,25 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
         max_p20 = float(grp["p_heavy_20"].max())
         max_p90_3h = float(grp["p90_mm"].max())
 
-        # Exact cumulative quantiles from 102-member trajectories (None in degraded mode!)
+        # Exact cumulative quantiles require FULL 36/36h and 48/48h coverage
         u_cum = ens_cum_by_unit.get(str(uid), {})
         c36 = u_cum.get("36h")
         c48 = u_cum.get("48h")
+        hrs_36 = int(u_cum.get("hours_36", 0))
+        hrs_48 = int(u_cum.get("hours_48", 0))
+        mem_valid = int(u_cum.get("members_valid", 0))
         cum_p50_48 = round(c48["p50"], 2) if (c48 and ens_fused) else None
         cum_p90_36 = round(c36["p90"], 2) if (c36 and ens_fused) else None
         cum_p95_36 = round(c36["p95"], 2) if (c36 and ens_fused) else None
         cum_p90_48 = round(c48["p90"], 2) if (c48 and ens_fused) else None
         cum_p95_48 = round(c48["p95"], 2) if (c48 and ens_fused) else None
         cum_ens_std_48 = round(c48["std"], 2) if (c48 and ens_fused) else None
+        if c48 and ens_fused:
+            q_mode = "ensemble_complete_48h"
+        elif c36 and ens_fused:
+            q_mode = "ensemble_complete_36h_only"
+        else:
+            q_mode = "degraded_insufficient_hours"
 
         # Linearity of expectation holds for expected value (Tweedie) & NWP sum
         sum_exp_36h = float(grp36["exp_mm"].sum())
@@ -337,11 +382,14 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
                 "cum_p90_48h_mm": cum_p90_48,
                 "cum_p95_48h_mm": cum_p95_48,
                 "cum_ens_std_48h_mm": cum_ens_std_48,
+                "ens_hours_36": hrs_36,
+                "ens_hours_48": hrs_48,
+                "ens_members_valid": mem_valid,
                 "cum_exp_36h_mm": round(sum_exp_36h, 2),
                 "cum_exp_48h_mm": round(sum_exp_48h, 2),
                 "cum_nwp_36h_mm": round(sum_nwp_36h, 2),
                 "cum_nwp_48h_mm": round(sum_nwp_48h, 2),
-                "cum_quantiles_mode": "ensemble_exact" if (c48 and ens_fused) else "degraded_na",
+                "cum_quantiles_mode": q_mode,
                 "nowcast_boost": bool(grp["nowcast_boost"].any()),
                 "goes19_delta_tb_30m": ginfo.get("delta_tb_30m"),
                 "peak_time_pet": peak_bt_pet,
@@ -395,13 +443,20 @@ def run_live_v14(refresh_senamhi: bool = True) -> dict[str, Any]:
                 raise
 
     gen_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    w_start_bt = future["block_time"].min()
+    w_end_bt = future["block_time"].max()
+    w_end_excl_bt = w_end_bt + pd.Timedelta(hours=3)
+    units_complete_48h = sum(1 for r in rows_summary if r["cum_quantiles_mode"] == "ensemble_complete_48h")
+    ens_degraded = units_complete_48h == 0
     payload = {
         "run_id": f"v14-{gen_utc}",
-        "model_version": "v1.4-FCST (8 EMAs 3/3h · Tweedie regional · Cuantiles ensamble exactos · GOES-19 ΔTb/Δt)",
+        "model_version": "v1.4-FCST (8 EMAs 3/3h · Tweedie regional · Ensamble validado 48h · GOES-19 ΔTb/Δt)",
         "generated_utc": gen_utc,
-        "forecast_window_start_utc": future["block_time"].min().strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "forecast_window_end_utc": future["block_time"].max().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "forecast_window_start_utc": w_start_bt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "forecast_window_end_utc": w_end_bt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "forecast_window_end_exclusive_utc": w_end_excl_bt.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "units_total": len(rows_summary),
+        "units_complete_48h": units_complete_48h,
         "alert_counts": df_sum["alert_v12"].value_counts().to_dict(),
         "senamhi_live_stations": sen_snap["stations_count"] if sen_snap else None,
         "goes19_scan_utc": goes_scan_utc,

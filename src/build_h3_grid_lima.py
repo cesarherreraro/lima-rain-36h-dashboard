@@ -152,9 +152,13 @@ def main(res: int = 7) -> None:
 
     # 6. Live SENAMHI EMAs
     snap = json.loads((ROOT / "outputs" / "senamhi_live_snapshot.json").read_text(encoding="utf-8"))
+    EXCLUDED_STUCK = {"111286", "472A0766"}
     emas = [
         s for s in snap["stations"]
-        if s.get("latitude") is not None and s.get("longitude") is not None
+        if str(s.get("stationId")) not in EXCLUDED_STUCK
+        and s.get("latitude") is not None
+        and s.get("longitude") is not None
+        and s.get("rain_mmh") is not None
     ]
 
     # Pre-index district polygons for fast labeling
@@ -225,44 +229,42 @@ def main(res: int = 7) -> None:
             dists_g = (g19_arr[:, 0] - clon) ** 2 + (g19_arr[:, 1] - clat) ** 2
             tb_min = round(float(g19_arr[int(np.argmin(dists_g)), 2]), 1)
 
-        # Nearest live SENAMHI EMA
-        em_d = [(haversine_km(clat, clon, float(e["latitude"]), float(e["longitude"])), e) for e in emas]
-        em_d.sort(key=lambda x: x[0])
-        near_d, near_e = em_d[0]
-
+        # Nearest live QC-verified SENAMHI EMA
         er_n = int(eris_cnt.get(cid, 0))
         pa_n = int(pasos_cnt.get(cid, 0))
         pu_n = int(puentes_cnt.get(cid, 0))
-
-        # M05: Territorial confidence (separate from hazard!)
-        ver_path = ROOT / "outputs" / "senamhi_v14_report.json"
-        loso_band_mae = {}
-        if ver_path.exists():
-            try:
-                loso_band_mae = json.loads(ver_path.read_text(encoding="utf-8")).get("loso_mae_by_band", {})
-            except Exception:
-                loso_band_mae = {}
         ens_degraded = bool(fc.get("ens_degraded", not fc.get("ens_fused", True)))
-        ema_elev = float(near_e.get("altitude")) if near_e.get("altitude") is not None else None
-        ref_elev = float(dists[0][1].get("elev_m", 0.0)) if dists and "elev_m" in dists[0][1] else None
-        elev_gap = abs(ref_elev - ema_elev) if (ref_elev is not None and ema_elev is not None) else None
-        reasons = [f"EMA a {near_d:.1f} km"]
-        if elev_gap is not None:
-            reasons.append(f"Δalt {elev_gap:.0f} m")
-        if ens_degraded:
-            reasons.append("ensamble degradado")
-        if near_d > 25.0:
-            conf_lvl = "BAJA"
-        elif near_d <= 8.0 and (elev_gap is None or elev_gap <= 300.0) and not ens_degraded:
-            conf_lvl = "ALTA"
-        elif near_d <= 15.0 and (elev_gap is None or elev_gap <= 600.0) and not ens_degraded:
-            conf_lvl = "MEDIA"
+
+        if emas:
+            em_d = [(haversine_km(clat, clon, float(e["latitude"]), float(e["longitude"])), e) for e in emas]
+            em_d.sort(key=lambda x: x[0])
+            near_d, near_e = em_d[0]
+            ema_lbl = f"{near_e.get('name', near_e['stationId'])} ({near_d:.1f} km)"
+            ema_pp = near_e.get("rain_mmh")
+            ema_t = near_e.get("temp_c")
+            ema_elev = float(near_e.get("altitude")) if near_e.get("altitude") is not None else None
+            ref_elev = float(dists[0][1].get("elev_m", 0.0)) if dists and "elev_m" in dists[0][1] else None
+            elev_gap = abs(ref_elev - ema_elev) if (ref_elev is not None and ema_elev is not None) else None
+            reasons = [f"EMA válida a {near_d:.1f} km"]
+            if elev_gap is not None:
+                reasons.append(f"Δalt {elev_gap:.0f} m")
+            if ens_degraded:
+                reasons.append("ensamble degradado")
+            if near_d > 25.0:
+                conf_lvl = "BAJA"
+            elif near_d <= 8.0 and (elev_gap is None or elev_gap <= 300.0) and not ens_degraded:
+                conf_lvl = "ALTA"
+            elif near_d <= 15.0 and (elev_gap is None or elev_gap <= 600.0) and not ens_degraded:
+                conf_lvl = "MEDIA"
+            else:
+                conf_lvl = "BAJA"
+            if conf_lvl == "ALTA" and str(label).startswith("Q"):
+                conf_lvl = "MEDIA"
+                reasons.append("cuenca alta (IDW)")
         else:
-            conf_lvl = "BAJA"
-        if conf_lvl == "ALTA" and str(label).startswith("Q"):
-            # Upper basins always carry higher spatial uncertainty than urban coast
-            conf_lvl = "MEDIA"
-            reasons.append("cuenca alta (IDW)")
+            ema_lbl, ema_pp, ema_t = "Sin EMA válida", None, None
+            conf_lvl = "SIN_DATOS"
+            reasons = ["sin EMA con lluvia válida"]
 
         props = {
             "h3": cid,
@@ -275,9 +277,9 @@ def main(res: int = 7) -> None:
             "er": er_n,
             "pa": pa_n,
             "pu": pu_n,
-            "ema": f"{near_e.get('name', near_e['stationId'])} ({near_d:.1f} km)",
-            "ema_pp": near_e.get("rain_mmh"),
-            "ema_t": near_e.get("temp_c"),
+            "ema": ema_lbl,
+            "ema_pp": ema_pp,
+            "ema_t": ema_t,
             "conf": conf_lvl,
             "conf_r": ", ".join(reasons),
         }

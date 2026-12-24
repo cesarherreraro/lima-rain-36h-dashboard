@@ -216,7 +216,7 @@ def evaluate_pairs(
             if o.get("qc_status") == "diagnostic_fallback_time":
                 n_fallback_obs += 1
             continue
-        if o.get("obs_time_source") is not None and o.get("obs_time_source") != "station":
+        if o.get("obs_time_source") != "station":
             n_fallback_obs += 1
             continue
         if o.get("rain_mmh") is None or float(o["rain_mmh"]) < 0.0:
@@ -232,7 +232,22 @@ def evaluate_pairs(
     n_partial_skipped = 0
 
     for r in fc_rows:
-        if r.get("is_partial_block"):
+        v_start = r.get("valid_start_utc") or r.get("target_utc")
+        if not v_start:
+            continue
+        v_start_dt = parse_iso_utc(v_start)
+        v_end_dt = v_start_dt + timedelta(hours=3)
+        # Recompute partiality from actual timestamps so legacy rows without the flag are caught too
+        is_partial = bool(r.get("is_partial_block", False))
+        init_s = r.get("init_utc")
+        if init_s:
+            try:
+                init_dt_r = parse_iso_utc(str(init_s))
+                if v_start_dt < init_dt_r < v_end_dt:
+                    is_partial = True
+            except Exception:
+                pass
+        if is_partial:
             n_partial_skipped += 1
             continue
         sid = r.get("sid")
@@ -242,10 +257,6 @@ def evaluate_pairs(
             continue
         if r.get("elev_diff_m") is not None and abs(float(r["elev_diff_m"])) > max_elev_diff_m:
             continue
-        v_start = r.get("valid_start_utc") or r.get("target_utc")
-        if not v_start:
-            continue
-        v_end_dt = parse_iso_utc(v_start) + timedelta(hours=3)
         if v_end_dt > now_dt:
             continue
         n_candidates_elapsed += 1
@@ -261,7 +272,7 @@ def evaluate_pairs(
         hb = r.get("horizon_bucket") or horizon_bucket_label(float(r.get("horizon_h", 0)))
         by_horizon.setdefault(hb, []).append((r, obs_3h))
 
-    inc_pct = round(100.0 * n_incomplete / n_candidates_elapsed, 1) if n_candidates_elapsed > 0 else 0.0
+    inc_pct = round(100.0 * n_incomplete / n_candidates_elapsed, 1) if n_candidates_elapsed > 0 else None
     metrics = _compute_metrics_subset(pairs_complete)
     metrics["n_verified_pairs"] = len(pairs_complete)
     metrics["n_candidates_elapsed"] = n_candidates_elapsed
@@ -269,6 +280,7 @@ def evaluate_pairs(
     metrics["incomplete_blocks_pct"] = inc_pct
     metrics["n_partial_blocks_excluded"] = n_partial_skipped
     metrics["n_fallback_obs_excluded"] = n_fallback_obs
+    metrics["unique_stations_in_pairs"] = len({str(p[0].get("sid")) for p in pairs_complete})
     metrics["by_horizon"] = {lbl: _compute_metrics_subset(by_horizon.get(lbl, [])) for lbl, _, _ in HORIZON_BUCKETS}
     if not pairs_complete:
         metrics["note"] = (

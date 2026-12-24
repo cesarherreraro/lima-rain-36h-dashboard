@@ -55,9 +55,9 @@ def test_m01_cumulative_counter_reset() -> None:
 
 def test_m02_evaluate_pairs_excludes_partial_and_incomplete() -> None:
     obs_rows = [
-        {"sid": "112181", "obs_hour_utc": "2026-12-23T18:00:00Z", "rain_mmh": 0.0, "qc_status": "ok"},
-        {"sid": "112181", "obs_hour_utc": "2026-12-23T19:00:00Z", "rain_mmh": 1.2, "qc_status": "ok"},
-        {"sid": "112181", "obs_hour_utc": "2026-12-23T20:00:00Z", "rain_mmh": 2.3, "qc_status": "ok"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T18:00:00Z", "rain_mmh": 0.0, "obs_time_source": "station", "qc_status": "ok"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T19:00:00Z", "rain_mmh": 1.2, "obs_time_source": "station", "qc_status": "ok"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T20:00:00Z", "rain_mmh": 2.3, "obs_time_source": "station", "qc_status": "ok"},
     ]
     fc_rows = [
         # Complete valid block
@@ -131,6 +131,98 @@ def test_a02_day_rollover_pet_to_utc() -> None:
     assert src_bad == "fetched_fallback" and ts_bad == "2026-12-24T03:15:00Z"
 
 
+def _make_ens_df(n_hours: int, start_iso: str, val: float = 1.0, n_members: int = 102, nan_at: tuple[int, int] | None = None):
+    import json
+    import pandas as pd
+    t0 = pd.Timestamp(start_iso)
+    rows = []
+    for h in range(n_hours):
+        arr = [val] * n_members
+        if nan_at and h == nan_at[0]:
+            arr[nan_at[1]] = None
+        rows.append({"time": t0 + pd.Timedelta(hours=h), "unit_id": "Q01", "members_json": json.dumps(arr)})
+    return pd.DataFrame(rows)
+
+
+def test_audit3_ensemble_1h_36h_47h_48h_and_nan() -> None:
+    import pandas as pd
+    from run_live_v14 import _aggregate_ensemble_3h_and_cum
+    t0 = pd.Timestamp("2026-12-24 00:00:00")
+    bts = [t0 + pd.Timedelta(hours=3 * i) for i in range(16)]
+    fb = {"Q01": bts}
+
+    # 36h starting at 01 UTC -> must be N/D for 48h AND 36h (partial blocks!)
+    _, c = _aggregate_ensemble_3h_and_cum(_make_ens_df(36, "2026-12-24 01:00:00"), fb)
+    assert "48h" not in c["Q01"] and "36h" not in c["Q01"]
+
+    # 1h starting at 00 UTC -> N/D
+    _, c = _aggregate_ensemble_3h_and_cum(_make_ens_df(1, "2026-12-24 00:00:00"), fb)
+    assert "48h" not in c["Q01"] and "36h" not in c["Q01"]
+
+    # 47h starting at 00 UTC -> 36h OK (36.0 mm), 48h N/D!
+    _, c = _aggregate_ensemble_3h_and_cum(_make_ens_df(47, "2026-12-24 00:00:00"), fb)
+    assert "36h" in c["Q01"] and abs(c["Q01"]["36h"]["p90"] - 36.0) < 1e-6
+    assert "48h" not in c["Q01"]
+
+    # 48h with 1 NaN -> 48h N/D (no silent zero-fill!)
+    _, c = _aggregate_ensemble_3h_and_cum(_make_ens_df(48, "2026-12-24 00:00:00", nan_at=(5, 0)), fb)
+    assert "48h" not in c["Q01"]
+
+    # 48h complete finite -> 48.0 mm exact!
+    _, c = _aggregate_ensemble_3h_and_cum(_make_ens_df(48, "2026-12-24 00:00:00"), fb)
+    assert "48h" in c["Q01"] and abs(c["Q01"]["48h"]["p90"] - 48.0) < 1e-6
+    assert c["Q01"]["48h"]["n_members_valid"] == 102.0
+
+
+def test_audit3_legacy_partial_and_missing_obs_source() -> None:
+    # Legacy forecast missing is_partial_block flag (issued 23:28:55Z inside 21:00Z..00:00Z)
+    fc_rows = [{
+        "uid": "150101", "sid": "112181", "dist_km": 2.0, "elev_diff_m": 10.0,
+        "init_utc": "2026-12-23T23:28:55Z", "valid_start_utc": "2026-12-23T21:00:00Z",
+        "p05": 0.5, "p50": 1.0, "p90": 3.0, "nwp": 1.5,
+    }]
+    # Legacy obs missing obs_time_source -> must be excluded
+    obs_rows = [
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T21:00:00Z", "rain_mmh": 0.0},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T22:00:00Z", "rain_mmh": 0.0},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T23:00:00Z", "rain_mmh": 0.0},
+    ]
+    res = evaluate_pairs(fc_rows, obs_rows, now_utc=datetime(2026, 12, 24, 2, 0, tzinfo=timezone.utc))
+    assert res["n_partial_blocks_excluded"] == 1
+    assert res["n_candidates_elapsed"] == 0
+    assert res["incomplete_blocks_pct"] is None
+    assert res["n_fallback_obs_excluded"] == 3
+
+
+def test_audit3_notify_alerts_retry_on_500_and_batches() -> None:
+    import tempfile
+    from notify_alerts import send_alerts
+    class _Resp:
+        def __init__(self, code: int):
+            self.status_code = code
+            self.ok = 200 <= code < 300
+    calls = []
+    def fake_500(url, json=None, timeout=15):
+        calls.append(json)
+        return _Resp(500)
+    def fake_200(url, json=None, timeout=15):
+        calls.append(json)
+        return _Resp(200)
+    fc = {"summary": [
+        {"id": f"Q{i:02d}", "name": f"Q{i}", "type": "quebrada", "alert_v12": "ROJO", "max_p_rain_05_pct": 80, "cum_p90_48h_mm": None}
+        for i in range(1, 12)
+    ]}
+    with tempfile.TemporaryDirectory() as td:
+        sp = Path(td) / "state.json"
+        r1 = send_alerts(fc, state_path=sp, tg_token="", tg_chat="", webhook="https://example.invalid", post_fn=fake_500)
+        assert not r1["delivered"] and not sp.exists(), "State must NOT be saved after HTTP 500!"
+        assert len(calls) == 2  # 11 alerts -> 2 batches
+        assert "None mm" not in calls[0]["text"]
+        calls.clear()
+        r2 = send_alerts(fc, state_path=sp, tg_token="", tg_chat="", webhook="https://example.invalid", post_fn=fake_200)
+        assert r2["delivered"] and sp.exists() and len(calls) == 2
+
+
 if __name__ == "__main__":
     test_m01_parse_station_pet_to_utc()
     test_m01_exact_3h_sum_example()
@@ -140,4 +232,7 @@ if __name__ == "__main__":
     test_m03_cumulative_quantiles_corr_vs_anticorr()
     test_a02_fallback_and_negative_excluded()
     test_a02_day_rollover_pet_to_utc()
-    print("OK: TODAS LAS PRUEBAS UNITARIAS M01+M02+M03+A02 PASARON (8/8)")
+    test_audit3_ensemble_1h_36h_47h_48h_and_nan()
+    test_audit3_legacy_partial_and_missing_obs_source()
+    test_audit3_notify_alerts_retry_on_500_and_batches()
+    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 03 PASARON (11/11)")
