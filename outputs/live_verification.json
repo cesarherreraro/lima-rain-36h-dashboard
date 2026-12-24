@@ -1,13 +1,13 @@
 {
   "schema_version": "v1.4-verify",
-  "updated_utc": "2026-12-24T04:52:34Z",
+  "updated_utc": "2026-12-24T05:02:45Z",
   "retention_days": 365,
   "archive_file": "forecast_archive.jsonl.gz",
   "obs_file": "senamhi_obs_log.jsonl.gz",
-  "archive_size_kb": 76.1,
-  "archive_rows": 5888,
-  "obs_rows": 85,
-  "new_obs_added": 20,
+  "archive_size_kb": 90.2,
+  "archive_rows": 6976,
+  "obs_rows": 92,
+  "new_obs_added": 7,
   "new_fc_added": 1088,
   "metrics": {
     "n_pairs": 42,
