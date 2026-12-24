@@ -1,6 +1,6 @@
 {
   "source": "SENAMHI API Interoperabilidad v1.4.0",
-  "fetched_at_utc": "2026-12-24T00:25:57Z",
+  "fetched_at_utc": "2026-12-24T00:28:36Z",
   "network_calls": 27,
   "stations_count": 23,
   "stations": [
@@ -301,7 +301,7 @@
       "longitude": -76.23325,
       "altitude": 4294,
       "date": "23/12/2026",
-      "time": "18:00",
+      "time": "19:00",
       "temp_c": 7.0,
       "rain_mmh": 0.1,
       "rh_pct": 100,
