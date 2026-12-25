@@ -342,13 +342,19 @@ def main() -> None:
     @media (min-width: 1024px) {{ #map {{ height: 560px; }} }}
     @media (max-width: 640px) {{ #map {{ height: 390px; }} }}
 
-    /* Clean subtle scrollbars on horizontal chip rows */
+    /* Clean subtle scrollbars on mobile; wrap cleanly on desktop */
     .scroll-row {{
       display: flex;
       gap: 0.4rem;
       overflow-x: auto;
       padding-bottom: 2px;
       scrollbar-width: thin;
+    }}
+    @media (min-width: 640px) {{
+      .scroll-row {{
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }}
     }}
     select.ctrl-select {{
       min-height: 34px;
@@ -763,7 +769,15 @@ def main() -> None:
         if (htBody) {{
           htBody.innerHTML = series.map((x, idx) => {{
             const tIso = (D.block_times_utc || [])[idx];
-            const winLbl = tIso ? `${{fmtPET(tIso)}} → ${{fmtPET(new Date(new Date(tIso).getTime() + 3*3600000).toISOString()).slice(-5)}}` : (labels[idx] || `B${{idx+1}}`);
+            let winLbl = labels[idx] || `B${{idx+1}}`;
+            if (tIso) {{
+              const d0 = new Date(tIso);
+              const d1 = new Date(d0.getTime() + 3*3600000);
+              const crosses = petDateFmt.format(d0) !== petDateFmt.format(d1);
+              winLbl = crosses
+                ? `${{fmtPET(tIso).replace(' PET', '')}} → ${{fmtPET(d1.toISOString())}}`
+                : `${{fmtPET(tIso).replace(' PET', '')}} → ${{petHourFmt.format(d1)}} PET`;
+            }}
             return `<tr class="border-b border-[#1c283d]"><td class="py-1 pr-2 whitespace-nowrap">${{winLbl}}</td><td class="py-1 px-1.5 text-right">${{x[3].toFixed(1)}}%</td><td class="py-1 px-1.5 text-right">${{x[1].toFixed(2)}}</td><td class="py-1 px-1.5 text-right">${{x[0].toFixed(2)}}</td><td class="py-1 pl-1.5 text-right">${{x[2].toFixed(2)}}</td></tr>`;
           }}).join('');
         }}

@@ -48,6 +48,7 @@ jobs:
           mkdir -p outputs data/cache
           python -u src/goes19_live.py
           python -u src/run_live_v14.py
+          python -u src/ingest_obs_hourly.py --backfill-only
           python -u src/verify_live.py
           python -u src/build_h3_grid_lima.py
           python -u src/build_dashboard_v48_leaflet.py

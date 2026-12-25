@@ -2,8 +2,8 @@ name: Ingest Hourly SENAMHI Observations
 
 on:
   schedule:
-    # Cada hora al minuto 15 UTC (1 llamada API/hora = 24/1,000 cuota diaria)
-    - cron: "15 * * * *"
+    # Cada 6 horas (12 llamadas /time-series = 48/1,000 cuota diaria; recupera 48 h completas)
+    - cron: "15 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,19 +29,19 @@ jobs:
       - name: Install minimal dependency
         run: pip install requests
 
-      - name: Fetch hourly SENAMHI EMA readings
+      - name: Backfill 48h SENAMHI EMA time-series readings
         env:
           SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
           SENAMHI_API_BASE: https://interoperabilidad.senamhi.gob.pe/api
         run: |
           mkdir -p outputs data/cache
-          python -u src/ingest_obs_hourly.py
+          python -u src/ingest_obs_hourly.py --backfill-only
 
       - name: Commit and push updated observation log
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add outputs/senamhi_obs_log.jsonl.gz outputs/senamhi_live_snapshot.json
+          git add outputs/senamhi_obs_log.jsonl.gz
           if git diff --cached --quiet; then
             echo "Sin observaciones nuevas"
           else
