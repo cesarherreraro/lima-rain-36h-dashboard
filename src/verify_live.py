@@ -97,12 +97,13 @@ def aggregate_3h_observation(
     valid_start_utc: str,
     is_cumulative: bool = False,
 ) -> tuple[float | None, int]:
-    """Suma exactamente las 3 horas ``[valid_start, valid_start+3h)``.
+    """Suma exactamente las 3 horas en convención fin-de-hora ``[valid_start+1h, valid_start+3h]``.
 
+    Alineado con ``run_live_v14.py`` (Open-Meteo precipitación acumulada en la hora previa).
     Nunca convierte horas faltantes en 0.0. Devuelve ``(total_mm_or_None, n_hours_present)``.
     """
     t0 = parse_iso_utc(valid_start_utc)
-    hours = [(t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(3)]
+    hours = [(t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00:00Z") for i in range(1, 4)]
     present_vals: list[float] = []
     for h_iso in hours:
         rec = obs_by_hour.get(h_iso)
@@ -168,6 +169,38 @@ def _save_jsonl_gz(gz_path: Path, rows: list[dict[str, Any]], cutoff_iso: str, t
     return kept
 
 
+def _compute_cm(pairs: list[tuple[dict[str, Any], float]], obs_thr: float = 0.5, p_thr: float = 0.35) -> dict[str, Any]:
+    if not pairs:
+        return {"n_pairs": 0}
+    tp = fp = fn = tn = 0
+    for rec, y in pairs:
+        yt = float(y) >= obs_thr
+        yp = float(rec.get("p05", 0.0)) >= p_thr
+        if yt and yp:
+            tp += 1
+        elif not yt and yp:
+            fp += 1
+        elif yt and not yp:
+            fn += 1
+        else:
+            tn += 1
+    pod = (tp / (tp + fn)) if (tp + fn) > 0 else None
+    far = (fp / (tp + fp)) if (tp + fp) > 0 else None
+    csi = (tp / (tp + fp + fn)) if (tp + fp + fn) > 0 else None
+    return {
+        "n_pairs": len(pairs),
+        "obs_thr_mm3h": obs_thr,
+        "p_thr": p_thr,
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "pod": round(pod, 4) if pod is not None else None,
+        "far": round(far, 4) if far is not None else None,
+        "csi": round(csi, 4) if csi is not None else None,
+    }
+
+
 def _compute_metrics_subset(pairs: list[tuple[dict[str, Any], float]]) -> dict[str, Any]:
     if not pairs:
         return {"n_pairs": 0}
@@ -182,6 +215,8 @@ def _compute_metrics_subset(pairs: list[tuple[dict[str, Any], float]]) -> dict[s
     brier = sum((p - y) ** 2 for p, y in zip(p05s, y_bin)) / n
     mae_p50 = sum(abs(p - y) for p, y in zip(p50s, ys)) / n
     cov90 = sum(1 for q, y in zip(p90s, ys) if y <= q) / n
+    wet_pairs = [(q, y) for q, y in zip(p90s, ys) if y >= 0.5]
+    cov90_wet = (sum(1 for q, y in wet_pairs if y <= q) / len(wet_pairs)) if wet_pairs else None
     tp = sum(1 for p, y in zip(p05s, y_bin) if p >= 0.25 and y == 1)
     fp = sum(1 for p, y in zip(p05s, y_bin) if p >= 0.25 and y == 0)
     fn = sum(1 for p, y in zip(p05s, y_bin) if p < 0.25 and y == 1)
@@ -193,8 +228,10 @@ def _compute_metrics_subset(pairs: list[tuple[dict[str, Any], float]]) -> dict[s
         "brier_05": round(brier, 4),
         "mae_p50_mm3h": round(mae_p50, 3),
         "empirical_p90_coverage": round(cov90, 4),
+        "empirical_p90_coverage_wet_05": round(cov90_wet, 4) if cov90_wet is not None else None,
         "pod_05_thr025": round(pod, 4) if pod is not None else None,
         "far_05_thr025": round(far, 4) if far is not None else None,
+        "cm_05_thr035": _compute_cm(pairs, obs_thr=0.5, p_thr=0.35),
         "mean_obs_mm3h": round(sum(ys) / n, 3),
         "mean_nwp_mm3h": round(sum(nwps) / n, 3),
         "mean_p90_mm3h": round(sum(p90s) / n, 3),
@@ -288,6 +325,11 @@ def evaluate_pairs(
     metrics["unique_stations_in_pairs"] = len({str(p[0].get("sid")) for p in pairs_complete})
     metrics["unique_block_intervals"] = len({str(p[0].get("valid_start_utc") or p[0].get("target_utc")) for p in pairs_complete})
     metrics["n_wet_pairs_05"] = sum(1 for _, y in pairs_complete if y >= 0.5)
+    latest_by_ub: dict[tuple[str, str], tuple[dict[str, Any], float]] = {}
+    for rec, y in sorted(pairs_complete, key=lambda p: str(p[0].get("run_id") or "")):
+        ub_key = (str(rec.get("uid")), str(rec.get("valid_start_utc") or rec.get("target_utc")))
+        latest_by_ub[ub_key] = (rec, y)
+    metrics["unique_cm_05_thr035"] = _compute_cm(list(latest_by_ub.values()), obs_thr=0.5, p_thr=0.35)
     metrics["by_horizon"] = {lbl: _compute_metrics_subset(by_horizon.get(lbl, [])) for lbl, _, _ in HORIZON_BUCKETS}
     if not pairs_complete:
         metrics["note"] = "Precisión de esta versión aún en evaluación (sin pares completos 3/3 h vencidos con run_id)."

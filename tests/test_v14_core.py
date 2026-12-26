@@ -29,11 +29,11 @@ def test_m01_parse_station_pet_to_utc() -> None:
 
 
 def test_m01_exact_3h_sum_example() -> None:
-    # Proposal example: 0 + 1.2 + 2.3 = 3.5 mm in 3 hours
+    # End-of-hour convention for [18:00Z, 21:00Z): 19Z + 20Z + 21Z = 0 + 1.2 + 2.3 = 3.5 mm
     obs = {
-        "2026-12-23T18:00:00Z": {"rain_mmh": 0.0},
-        "2026-12-23T19:00:00Z": {"rain_mmh": 1.2},
-        "2026-12-23T20:00:00Z": {"rain_mmh": 2.3},
+        "2026-12-23T19:00:00Z": {"rain_mmh": 0.0},
+        "2026-12-23T20:00:00Z": {"rain_mmh": 1.2},
+        "2026-12-23T21:00:00Z": {"rain_mmh": 2.3},
     }
     tot, n = aggregate_3h_observation(obs, "2026-12-23T18:00:00Z")
     assert n == 3 and abs(tot - 3.5) < 1e-6
@@ -41,8 +41,8 @@ def test_m01_exact_3h_sum_example() -> None:
 
 def test_m01_missing_hour_never_zero_filled() -> None:
     obs = {
-        "2026-12-23T18:00:00Z": {"rain_mmh": 1.0},
-        "2026-12-23T20:00:00Z": {"rain_mmh": 2.0},
+        "2026-12-23T19:00:00Z": {"rain_mmh": 1.0},
+        "2026-12-23T21:00:00Z": {"rain_mmh": 2.0},
     }
     tot, n = aggregate_3h_observation(obs, "2026-12-23T18:00:00Z")
     assert tot is None and n == 2
@@ -55,9 +55,9 @@ def test_m01_cumulative_counter_reset() -> None:
 
 def test_m02_evaluate_pairs_excludes_partial_and_incomplete() -> None:
     obs_rows = [
-        {"sid": "112181", "obs_hour_utc": "2026-12-23T18:00:00Z", "rain_mmh": 0.0, "obs_time_source": "station", "qc_status": "ok"},
-        {"sid": "112181", "obs_hour_utc": "2026-12-23T19:00:00Z", "rain_mmh": 1.2, "obs_time_source": "station", "qc_status": "ok"},
-        {"sid": "112181", "obs_hour_utc": "2026-12-23T20:00:00Z", "rain_mmh": 2.3, "obs_time_source": "station", "qc_status": "ok"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T19:00:00Z", "rain_mmh": 0.0, "obs_time_source": "station", "qc_status": "ok"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T20:00:00Z", "rain_mmh": 1.2, "obs_time_source": "station", "qc_status": "ok"},
+        {"sid": "112181", "obs_hour_utc": "2026-12-23T21:00:00Z", "rain_mmh": 2.3, "obs_time_source": "station", "qc_status": "ok"},
     ]
     fc_rows = [
         # Complete valid block
