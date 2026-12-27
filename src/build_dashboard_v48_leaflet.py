@@ -380,6 +380,10 @@ def main() -> None:
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-white">Lima-Rain {horizon_h}h</h1>
+          <nav aria-label="Región" class="inline-flex items-center gap-1 rounded-lg border border-[#33435f] bg-[#0f1729] p-0.5 text-[11px] font-medium">
+            <a href="index.html" aria-current="page" class="px-2 py-0.5 rounded-md border border-sky-400/40 bg-sky-400/15 text-sky-300">Lima</a>
+            <a href="piura.html" class="px-2 py-0.5 rounded-md border border-transparent text-[#93a4bd] hover:text-white transition-colors">Piura</a>
+          </nav>
           <span class="text-[11px] font-medium text-sky-300/90 uppercase tracking-wider">v1.4 · Tweedie regional · Ensamble 102m · Representatividad H3</span>
         </div>
         <p id="hdr-sub" class="text-xs text-[#93a4bd] mt-0.5 leading-snug"></p>

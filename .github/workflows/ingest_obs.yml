@@ -2,7 +2,7 @@ name: Ingest Hourly SENAMHI Observations
 
 on:
   schedule:
-    # Cada 6 horas (12 llamadas /time-series = 48/1,000 cuota diaria; recupera 48 h completas)
+    # Cada 6 horas (Lima + Piura: ~32 llamadas /time-series por corrida ≈ 128/1,000 cuota diaria; recupera 48 h completas)
     - cron: "15 */6 * * *"
   workflow_dispatch:
 
@@ -36,16 +36,17 @@ jobs:
         run: |
           mkdir -p outputs data/cache
           python -u src/ingest_obs_hourly.py --backfill-only
+          python -u src/ingest_obs_piura.py --backfill-only
 
-      - name: Commit and push updated observation log
+      - name: Commit and push updated observation logs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add outputs/senamhi_obs_log.jsonl.gz
+          git add outputs/senamhi_obs_log.jsonl.gz outputs/piura_obs_log.jsonl.gz
           if git diff --cached --quiet; then
             echo "Sin observaciones nuevas"
           else
-            git commit -m "Auto-ingest hourly SENAMHI obs $(date -u +'%Y-%m-%d %H:%MZ')"
-            git pull --rebase -X ours origin main || git rebase --abort
+            git commit -m "Auto-ingest hourly SENAMHI obs (Lima + Piura) $(date -u +'%Y-%m-%d %H:%MZ')"
+            git pull --rebase --autostash origin main || git rebase --abort
             git push
           fi

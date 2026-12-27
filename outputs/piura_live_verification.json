@@ -1,0 +1,51 @@
+{
+  "schema_version": "piura-v1.0-verify",
+  "region": "piura",
+  "updated_utc": "2026-12-27T03:25:43Z",
+  "retention_days": 365,
+  "archive_file": "piura_forecast_archive.jsonl.gz",
+  "obs_file": "piura_obs_log.jsonl.gz",
+  "archive_size_kb": 29.4,
+  "archive_rows": 1296,
+  "obs_rows": 956,
+  "excluded_stuck_gauges": [],
+  "new_obs_added": 0,
+  "new_fc_added": 1296,
+  "metrics": {
+    "n_pairs": 0,
+    "n_verified_pairs": 0,
+    "n_candidates_elapsed": 0,
+    "n_incomplete_excluded": 0,
+    "incomplete_blocks_pct": null,
+    "n_partial_blocks_excluded": 0,
+    "n_legacy_rows_excluded": 0,
+    "n_fallback_obs_excluded": 0,
+    "unique_stations_in_pairs": 0,
+    "unique_block_intervals": 0,
+    "n_wet_pairs_05": 0,
+    "unique_cm_05_thr035": {
+      "n_pairs": 0
+    },
+    "by_horizon": {
+      "0-3h": {
+        "n_pairs": 0
+      },
+      "3-6h": {
+        "n_pairs": 0
+      },
+      "6-12h": {
+        "n_pairs": 0
+      },
+      "12-24h": {
+        "n_pairs": 0
+      },
+      "24-36h": {
+        "n_pairs": 0
+      },
+      "36-48h": {
+        "n_pairs": 0
+      }
+    },
+    "note": "Precisión de esta versión aún en evaluación (sin pares completos 3/3 h vencidos con run_id)."
+  }
+}

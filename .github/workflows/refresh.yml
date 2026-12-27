@@ -32,11 +32,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run v1.4 unit tests (M01+M02+M03)
+      - name: Run unit tests (Lima v1.4 + Piura v1.0)
         run: |
           python -u tests/test_v14_core.py
+          python -u tests/test_piura_core.py
 
-      - name: Run v1.4 pipeline (GOES-19 ΔTb/Δt, exact cumulative quantiles, strict verify, H3 confidence, dashboard, alerts)
+      - name: Run Lima v1.4 pipeline (GOES-19 ΔTb/Δt, exact cumulative quantiles, strict verify, H3 confidence, dashboard, alerts)
         env:
           SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
           SENAMHI_API_BASE: https://interoperabilidad.senamhi.gob.pe/api
@@ -54,15 +55,34 @@ jobs:
           python -u src/build_dashboard_v48_leaflet.py
           python -u src/notify_alerts.py
 
-      - name: Commit and push updated dashboard and compressed verification archive
+      - name: Run Piura v1.0 pipeline (GOES-19 ΔTb/Δt, live 48h, obs backfill, strict verify, H3 res.6, piura.html)
+        env:
+          SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
+          SENAMHI_API_BASE: https://interoperabilidad.senamhi.gob.pe/api
+          PIURA_DASHBOARD_OUT_HTML: piura.html
+        run: |
+          mkdir -p outputs data/cache data/geo/h3
+          python -u src/goes19_piura.py
+          python -u src/run_live_piura.py
+          python -u src/ingest_obs_piura.py --backfill-only
+          python -u src/verify_live_piura.py
+          python -u src/build_h3_grid_piura.py
+          python -u src/build_dashboard_piura_leaflet.py
+
+      - name: Commit and push updated dashboards and compressed verification archives
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html outputs/forecast_archive.jsonl.gz outputs/senamhi_obs_log.jsonl.gz outputs/live_verification.json outputs/last_alert_state.json outputs/senamhi_live_snapshot.json 2>/dev/null || git add index.html outputs/forecast_archive.jsonl.gz outputs/senamhi_obs_log.jsonl.gz outputs/live_verification.json outputs/senamhi_live_snapshot.json
+          git add index.html piura.html \
+            outputs/forecast_archive.jsonl.gz outputs/senamhi_obs_log.jsonl.gz outputs/live_verification.json outputs/last_alert_state.json outputs/senamhi_live_snapshot.json \
+            outputs/piura_* outputs/goes19_*_piura.json data/geo/h3/piura_h3_res6.geojson 2>/dev/null || \
+          git add index.html piura.html \
+            outputs/forecast_archive.jsonl.gz outputs/senamhi_obs_log.jsonl.gz outputs/live_verification.json outputs/senamhi_live_snapshot.json \
+            outputs/piura_* outputs/goes19_*_piura.json data/geo/h3/piura_h3_res6.geojson
           if git diff --cached --quiet; then
             echo "Sin cambios para publicar"
           else
-            git commit -m "Auto-refresh v1.4 dashboard & compressed archive $(date -u +'%Y-%m-%d %H:%MZ')"
-            git pull --rebase -X ours origin main || git rebase --abort
+            git commit -m "Auto-refresh Lima v1.4 & Piura v1.0 dashboards $(date -u +'%Y-%m-%d %H:%MZ')"
+            git pull --rebase --autostash origin main || git rebase --abort
             git push
           fi
