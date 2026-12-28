@@ -330,6 +330,31 @@ def evaluate_pairs(
         ub_key = (str(rec.get("uid")), str(rec.get("valid_start_utc") or rec.get("target_utc")))
         latest_by_ub[ub_key] = (rec, y)
     metrics["unique_cm_05_thr035"] = _compute_cm(list(latest_by_ub.values()), obs_thr=0.5, p_thr=0.35)
+
+    # Second deduplicated matrix by (sid, valid_start_utc) to prevent shared-EMA pseudo-replication
+    def _dist_tiebreak(rec: dict[str, Any]) -> tuple[float, float, str]:
+        d_km = float(rec["dist_km"]) if rec.get("dist_km") is not None else float("inf")
+        el_d = abs(float(rec["elev_diff_m"])) if rec.get("elev_diff_m") is not None else float("inf")
+        return (d_km, el_d, str(rec.get("uid") or ""))
+
+    best_by_sb: dict[tuple[str, str], tuple[dict[str, Any], float]] = {}
+    for rec, y in latest_by_ub.values():
+        sb_key = (str(rec.get("sid")), str(rec.get("valid_start_utc") or rec.get("target_utc")))
+        cur = best_by_sb.get(sb_key)
+        if cur is None:
+            best_by_sb[sb_key] = (rec, y)
+        else:
+            run_new = str(rec.get("run_id") or "")
+            run_cur = str(cur[0].get("run_id") or "")
+            if run_new > run_cur or (run_new == run_cur and _dist_tiebreak(rec) < _dist_tiebreak(cur[0])):
+                best_by_sb[sb_key] = (rec, y)
+    sb_pairs = list(best_by_sb.values())
+    metrics["unique_station_cm_05_thr035"] = _compute_cm(sb_pairs, obs_thr=0.5, p_thr=0.35)
+    sb_wet = [(float(rec.get("p90", 0.0)), float(y)) for rec, y in sb_pairs if float(y) >= 0.5]
+    metrics["unique_station_p90_coverage_wet_05"] = (
+        round(sum(1 for q, y in sb_wet if y <= q) / len(sb_wet), 4) if sb_wet else None
+    )
+
     metrics["by_horizon"] = {lbl: _compute_metrics_subset(by_horizon.get(lbl, [])) for lbl, _, _ in HORIZON_BUCKETS}
     if not pairs_complete:
         metrics["note"] = "Precisión de esta versión aún en evaluación (sin pares completos 3/3 h vencidos con run_id)."

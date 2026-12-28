@@ -1117,12 +1117,16 @@ def main() -> None:
       if (verEl) {{
         const cm = vm.unique_cm_05_thr035 || vm.cm_05_thr035 || null;
         const cmTxt = cm && (cm.n_pairs ?? 0) > 0
-          ? `<span class="block mt-1 text-sky-200/90">Matriz confusión (≥0.5 mm/3h, P≥35%, ${{cm.n_pairs}} pares únicos): TP=${{cm.tp}} · FP=${{cm.fp}} · FN=${{cm.fn}} · TN=${{cm.tn}} · POD=${{cm.pod != null ? (cm.pod*100).toFixed(1)+'%' : 'N/D'}} · FAR=${{cm.far != null ? (cm.far*100).toFixed(1)+'%' : 'N/D'}} · CSI=${{cm.csi != null ? cm.csi.toFixed(3) : 'N/D'}} · Cov90 húmedos=${{vm.empirical_p90_coverage_wet_05 != null ? (vm.empirical_p90_coverage_wet_05*100).toFixed(1)+'%' : 'N/D'}}</span>`
+          ? `<span class="block mt-1 text-sky-200/90">Matriz confusión por unidad (≥0.5 mm/3h, P≥35%, ${{cm.n_pairs}} pares únicos): TP=${{cm.tp}} · FP=${{cm.fp}} · FN=${{cm.fn}} · TN=${{cm.tn}} · POD=${{cm.pod != null ? (cm.pod*100).toFixed(1)+'%' : 'N/D'}} · FAR=${{cm.far != null ? (cm.far*100).toFixed(1)+'%' : 'N/D'}} · CSI=${{cm.csi != null ? cm.csi.toFixed(3) : 'N/D'}} · Cov90 húmedos=${{vm.empirical_p90_coverage_wet_05 != null ? (vm.empirical_p90_coverage_wet_05*100).toFixed(1)+'%' : 'N/D'}}</span>`
+          : '';
+        const cmSt = vm.unique_station_cm_05_thr035 || null;
+        const cmStTxt = cmSt && (cmSt.n_pairs ?? 0) > 0
+          ? `<span class="block mt-0.5 text-emerald-200/90">Matriz deduplicada por estación (≥0.5 mm/3h, P≥35%, ${{cmSt.n_pairs}} EMA-bloque): TP=${{cmSt.tp}} · FP=${{cmSt.fp}} · FN=${{cmSt.fn}} · TN=${{cmSt.tn}} · POD=${{cmSt.pod != null ? (cmSt.pod*100).toFixed(1)+'%' : 'N/D'}} · FAR=${{cmSt.far != null ? (cmSt.far*100).toFixed(1)+'%' : 'N/D'}} · CSI=${{cmSt.csi != null ? cmSt.csi.toFixed(3) : 'N/D'}} · Cov90 húmedos=${{vm.unique_station_p90_coverage_wet_05 != null ? (vm.unique_station_p90_coverage_wet_05*100).toFixed(1)+'%' : 'N/D'}}</span>`
           : '';
         const metTxt = nPairs > 0
           ? `MAE: ${{fmt(vm.mae_p50_mm3h,2)}} mm/3h · Brier(≥0.5): ${{fmt(vm.brier_05,3)}} · Cov90: ${{fmt((vm.empirical_p90_coverage ?? 0)*100,1)}}% · Incompletos: ${{incTxt}} · Estaciones únicas: ${{vm.unique_stations_in_pairs ?? 0}}`
           : `Acumulando bloques completos 3/3 h (ingesta horaria activa; incompletos: ${{incTxt}}).`;
-        verEl.innerHTML = `<strong class="text-white">Verificación en vivo v1.4 (${{ver.retention_days ?? 365}} d · .jsonl.gz):</strong> ${{ensTxt}} · Nowcast GOES-19 activo en ${{(D.nowcast_boosted || []).length}} quebradas · Archivo: ${{nArch}} bloques / ${{nObs}} obs EMA / ${{nPairs}} pares verificados. <span class="block mt-1 text-[#cbd5e1]">${{metTxt}}</span>${{cmTxt}}`;
+        verEl.innerHTML = `<strong class="text-white">Verificación en vivo v1.4 (${{ver.retention_days ?? 365}} d · .jsonl.gz):</strong> ${{ensTxt}} · Nowcast GOES-19 activo en ${{(D.nowcast_boosted || []).length}} quebradas · Archivo: ${{nArch}} bloques / ${{nObs}} obs EMA / ${{nPairs}} pares verificados. <span class="block mt-1 text-[#cbd5e1]">${{metTxt}}</span>${{cmTxt}}${{cmStTxt}}`;
       }}
       const rankTB = document.querySelector('#anx-rank-table tbody');
       D.v12_rows.forEach(r => {{

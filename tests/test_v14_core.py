@@ -317,6 +317,34 @@ def test_audit5_a13_75_50_25_and_legacy_exclusion() -> None:
     assert res["n_verified_pairs"] == 0 and res["n_legacy_rows_excluded"] == 1
 
 
+def test_station_block_deduplicated_cm() -> None:
+    obs_rows = [
+        {"sid": "112181", "obs_hour_utc": f"2026-12-25T{h:02d}:00:00Z", "rain_mmh": 0.2, "obs_time_source": "station", "qc_status": "ok"}
+        for h in (10, 11, 12)
+    ]
+    # Two districts share EMA 112181 for the exact same block [09:00Z, 12:00Z); obs = 0.6 mm >= 0.5
+    fc_rows = [
+        {
+            "run_id": "v14-2", "uid": "150101", "sid": "112181", "dist_km": 6.0, "elev_diff_m": 20.0,
+            "init_utc": "2026-12-25T06:00:00Z", "valid_start_utc": "2026-12-25T09:00:00Z",
+            "horizon_h": 3.0, "horizon_bucket": "3-6h", "is_partial_block": False,
+            "p05": 0.1, "p50": 0.0, "p90": 0.2, "nwp": 0.0,  # FN, not covered
+        },
+        {
+            "run_id": "v14-2", "uid": "150113", "sid": "112181", "dist_km": 1.5, "elev_diff_m": 5.0,
+            "init_utc": "2026-12-25T06:00:00Z", "valid_start_utc": "2026-12-25T09:00:00Z",
+            "horizon_h": 3.0, "horizon_bucket": "3-6h", "is_partial_block": False,
+            "p05": 0.5, "p50": 0.4, "p90": 1.0, "nwp": 0.5,  # TP, covered, closer unit
+        },
+    ]
+    res = evaluate_pairs(fc_rows, obs_rows, now_utc=datetime(2026, 12, 25, 14, 0, tzinfo=timezone.utc))
+    assert res["unique_cm_05_thr035"]["n_pairs"] == 2
+    assert res["unique_cm_05_thr035"]["tp"] == 1 and res["unique_cm_05_thr035"]["fn"] == 1
+    assert res["unique_station_cm_05_thr035"]["n_pairs"] == 1
+    assert res["unique_station_cm_05_thr035"]["tp"] == 1 and res["unique_station_cm_05_thr035"]["fn"] == 0
+    assert res["unique_station_p90_coverage_wet_05"] == 1.0
+
+
 if __name__ == "__main__":
     test_m01_parse_station_pet_to_utc()
     test_m01_exact_3h_sum_example()
@@ -332,4 +360,5 @@ if __name__ == "__main__":
     test_audit3_notify_alerts_retry_on_500_and_batches()
     test_audit4_notify_per_channel_retry_and_downgrade_retrigger()
     test_audit5_a13_75_50_25_and_legacy_exclusion()
-    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 05 PASARON (14/14)")
+    test_station_block_deduplicated_cm()
+    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 05 PASARON (15/15)")
