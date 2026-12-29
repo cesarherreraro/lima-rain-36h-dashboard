@@ -345,6 +345,24 @@ def test_station_block_deduplicated_cm() -> None:
     assert res["unique_station_p90_coverage_wet_05"] == 1.0
 
 
+def test_goes19_multiband_motion_fft() -> None:
+    from goes19_live import _scan_stamp_from_key, estimate_cloud_motion_fft
+    k1 = "ABI-L2-CMIPF/2026/363/18/OR_ABI-L2-CMIPF-M6C13_G19_s20263631850211_e20263631859530_c20263631859587.nc"
+    k2 = "ABI-L2-CMIPF/2026/363/18/OR_ABI-L2-CMIPF-M6C09_G19_s20263631850211_e20263631859525_c20263631859587.nc"
+    assert _scan_stamp_from_key(k1) == "20263631850"
+    assert _scan_stamp_from_key(k1) == _scan_stamp_from_key(k2)
+    # Synthetic cold cloud shifting +3 px East (+6 km) and -2 px North (-4 km) over 30 min
+    yy, xx = np.mgrid[0:64, 0:64]
+    prev = np.full((64, 64), 285.0, dtype=np.float32)
+    curr = np.full((64, 64), 285.0, dtype=np.float32)
+    prev -= 55.0 * np.exp(-((yy - 32) ** 2 + (xx - 30) ** 2) / 18.0)
+    curr -= 55.0 * np.exp(-((yy - 30) ** 2 + (xx - 33) ** 2) / 18.0)
+    mot = estimate_cloud_motion_fft(prev, curr, dt_minutes=30.0, km_per_px=2.0)
+    assert mot["valid"] is True
+    assert mot["dx_px"] == 3 and mot["dy_px"] == -2
+    assert mot["speed_kmh"] > 10.0
+
+
 if __name__ == "__main__":
     test_m01_parse_station_pet_to_utc()
     test_m01_exact_3h_sum_example()
@@ -361,4 +379,5 @@ if __name__ == "__main__":
     test_audit4_notify_per_channel_retry_and_downgrade_retrigger()
     test_audit5_a13_75_50_25_and_legacy_exclusion()
     test_station_block_deduplicated_cm()
-    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 05 PASARON (15/15)")
+    test_goes19_multiband_motion_fft()
+    print("OK: TODAS LAS PRUEBAS UNITARIAS AUDITORIA 05 PASARON (16/16)")
