@@ -1,8 +1,8 @@
 {
   "source": "SENAMHI API Interoperabilidad v1.4.0",
-  "fetched_at_utc": "2026-12-29T09:23:39Z",
-  "network_calls": 28,
-  "stations_count": 24,
+  "fetched_at_utc": "2026-12-29T17:52:51Z",
+  "network_calls": 29,
+  "stations_count": 25,
   "stations": [
     {
       "stationId": "111286",
@@ -12,12 +12,12 @@
       "longitude": -77.03364,
       "altitude": 179,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 26.3,
+      "time": "12:00",
+      "temp_c": 27.7,
       "rain_mmh": null,
-      "rh_pct": 90,
-      "wind_dir_deg": 299,
-      "wind_ms": 0.8,
+      "rh_pct": 81,
+      "wind_dir_deg": 268,
+      "wind_ms": 0.4,
       "water_level_m": null,
       "uv_index": null
     },
@@ -29,12 +29,12 @@
       "longitude": -77.07413,
       "altitude": 180,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 26.8,
+      "time": "12:00",
+      "temp_c": 28.3,
       "rain_mmh": 0.0,
-      "rh_pct": 78,
-      "wind_dir_deg": 144,
-      "wind_ms": 0.8,
+      "rh_pct": 68,
+      "wind_dir_deg": 135,
+      "wind_ms": 0.9,
       "water_level_m": null,
       "uv_index": null
     },
@@ -46,12 +46,12 @@
       "longitude": -76.84194,
       "altitude": 553,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 23.7,
+      "time": "12:00",
+      "temp_c": 25.1,
       "rain_mmh": 0.0,
-      "rh_pct": 94,
-      "wind_dir_deg": 176,
-      "wind_ms": 0.0,
+      "rh_pct": 88,
+      "wind_dir_deg": 226,
+      "wind_ms": 1.7,
       "water_level_m": null,
       "uv_index": null
     },
@@ -63,12 +63,12 @@
       "longitude": -77.55006,
       "altitude": 131,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 25.0,
+      "time": "12:00",
+      "temp_c": 27.5,
       "rain_mmh": 0.0,
-      "rh_pct": null,
-      "wind_dir_deg": 176,
-      "wind_ms": 1.1,
+      "rh_pct": 100,
+      "wind_dir_deg": 153,
+      "wind_ms": 2.6,
       "water_level_m": null,
       "uv_index": null
     },
@@ -80,13 +80,13 @@
       "longitude": -76.50274,
       "altitude": 3850,
       "date": "29/12/2026",
-      "time": "03:00",
+      "time": "12:00",
       "temp_c": null,
       "rain_mmh": 0.0,
       "rh_pct": null,
       "wind_dir_deg": null,
       "wind_ms": null,
-      "water_level_m": 0.91,
+      "water_level_m": 0.86,
       "uv_index": null
     },
     {
@@ -97,14 +97,31 @@
       "longitude": -77.04314,
       "altitude": 117,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 25.8,
+      "time": "12:00",
+      "temp_c": 28.6,
       "rain_mmh": 0.0,
-      "rh_pct": 90,
-      "wind_dir_deg": 232,
-      "wind_ms": 1.8,
+      "rh_pct": 78,
+      "wind_dir_deg": 254,
+      "wind_ms": 0.8,
       "water_level_m": null,
-      "uv_index": 0.0
+      "uv_index": 4.7
+    },
+    {
+      "stationId": "112208",
+      "name": "SANTA ANITA",
+      "ubigeo": "150137",
+      "latitude": -12.04302,
+      "longitude": -76.97144,
+      "altitude": 253,
+      "date": "29/12/2026",
+      "time": "11:00",
+      "temp_c": 27.0,
+      "rain_mmh": null,
+      "rh_pct": 76,
+      "wind_dir_deg": 156,
+      "wind_ms": 1.4,
+      "water_level_m": null,
+      "uv_index": null
     },
     {
       "stationId": "112265",
@@ -114,10 +131,10 @@
       "longitude": -77.08447,
       "altitude": 56,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 26.6,
-      "rain_mmh": 0.0,
-      "rh_pct": 89,
+      "time": "12:00",
+      "temp_c": 29.6,
+      "rain_mmh": 0.1,
+      "rh_pct": 69,
       "wind_dir_deg": null,
       "wind_ms": null,
       "water_level_m": null,
@@ -131,12 +148,12 @@
       "longitude": -76.99925,
       "altitude": 240,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 25.5,
+      "time": "12:00",
+      "temp_c": 26.6,
       "rain_mmh": 0.0,
-      "rh_pct": 88,
-      "wind_dir_deg": 278,
-      "wind_ms": 1.6,
+      "rh_pct": 81,
+      "wind_dir_deg": 266,
+      "wind_ms": 2.0,
       "water_level_m": null,
       "uv_index": null
     },
@@ -148,8 +165,8 @@
       "longitude": -76.92711,
       "altitude": 339,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 24.8,
+      "time": "12:00",
+      "temp_c": 24.9,
       "rain_mmh": null,
       "rh_pct": null,
       "wind_dir_deg": null,
@@ -165,12 +182,12 @@
       "longitude": -77.01303,
       "altitude": 74,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 26.0,
+      "time": "12:00",
+      "temp_c": 29.2,
       "rain_mmh": 0.0,
-      "rh_pct": 84,
-      "wind_dir_deg": 129,
-      "wind_ms": 0.6,
+      "rh_pct": 69,
+      "wind_dir_deg": 112,
+      "wind_ms": 1.9,
       "water_level_m": null,
       "uv_index": null
     },
@@ -182,12 +199,12 @@
       "longitude": -76.33042,
       "altitude": 116,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 24.4,
+      "time": "12:00",
+      "temp_c": 28.6,
       "rain_mmh": 0.0,
-      "rh_pct": 93,
-      "wind_dir_deg": 62,
-      "wind_ms": 0.0,
+      "rh_pct": 72,
+      "wind_dir_deg": 29,
+      "wind_ms": 0.7,
       "water_level_m": null,
       "uv_index": null
     },
@@ -199,12 +216,12 @@
       "longitude": -75.87215,
       "altitude": 3840,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 6.8,
+      "time": "12:00",
+      "temp_c": 15.0,
       "rain_mmh": 0.0,
-      "rh_pct": 80,
-      "wind_dir_deg": 236,
-      "wind_ms": 0.0,
+      "rh_pct": 64,
+      "wind_dir_deg": 68,
+      "wind_ms": 2.2,
       "water_level_m": null,
       "uv_index": null
     },
@@ -216,13 +233,13 @@
       "longitude": -77.19833,
       "altitude": 647,
       "date": "29/12/2026",
-      "time": "03:00",
+      "time": "12:00",
       "temp_c": null,
       "rain_mmh": 0.0,
       "rh_pct": null,
       "wind_dir_deg": null,
       "wind_ms": null,
-      "water_level_m": 0.74,
+      "water_level_m": 0.66,
       "uv_index": null
     },
     {
@@ -233,11 +250,11 @@
       "longitude": -76.57584,
       "altitude": 3580,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 10.3,
+      "time": "12:00",
+      "temp_c": 14.0,
       "rain_mmh": 0.0,
-      "rh_pct": 69,
-      "wind_dir_deg": 69,
+      "rh_pct": 73,
+      "wind_dir_deg": 245,
       "wind_ms": 1.1,
       "water_level_m": null,
       "uv_index": null
@@ -250,13 +267,13 @@
       "longitude": -76.68964,
       "altitude": 867,
       "date": "29/12/2026",
-      "time": "04:00",
+      "time": "12:00",
       "temp_c": null,
-      "rain_mmh": null,
+      "rain_mmh": 0.0,
       "rh_pct": null,
       "wind_dir_deg": null,
       "wind_ms": null,
-      "water_level_m": 0.33,
+      "water_level_m": 0.37,
       "uv_index": null
     },
     {
@@ -267,12 +284,12 @@
       "longitude": -76.93944,
       "altitude": 247,
       "date": "29/12/2026",
-      "time": "04:00",
-      "temp_c": 24.2,
+      "time": "12:00",
+      "temp_c": 26.5,
       "rain_mmh": 0.0,
-      "rh_pct": 90,
-      "wind_dir_deg": 283,
-      "wind_ms": 0.1,
+      "rh_pct": 81,
+      "wind_dir_deg": 239,
+      "wind_ms": 2.9,
       "water_level_m": null,
       "uv_index": null
     },
@@ -284,12 +301,12 @@
       "longitude": -76.5242,
       "altitude": 2926,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 13.4,
+      "time": "12:00",
+      "temp_c": 17.5,
       "rain_mmh": 0.0,
-      "rh_pct": 75,
-      "wind_dir_deg": 79,
-      "wind_ms": 0.0,
+      "rh_pct": 90,
+      "wind_dir_deg": 182,
+      "wind_ms": 2.0,
       "water_level_m": null,
       "uv_index": null
     },
@@ -301,12 +318,12 @@
       "longitude": -76.378,
       "altitude": 2421,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 15.4,
+      "time": "12:00",
+      "temp_c": 20.5,
       "rain_mmh": 0.0,
-      "rh_pct": 85,
-      "wind_dir_deg": 4,
-      "wind_ms": 0.1,
+      "rh_pct": 62,
+      "wind_dir_deg": 202,
+      "wind_ms": 5.5,
       "water_level_m": null,
       "uv_index": null
     },
@@ -318,12 +335,12 @@
       "longitude": -76.23325,
       "altitude": 4294,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 3.9,
+      "time": "12:00",
+      "temp_c": 10.7,
       "rain_mmh": 0.0,
-      "rh_pct": 100,
-      "wind_dir_deg": 341,
-      "wind_ms": 1.9,
+      "rh_pct": 67,
+      "wind_dir_deg": 160,
+      "wind_ms": 3.9,
       "water_level_m": null,
       "uv_index": null
     },
@@ -335,12 +352,12 @@
       "longitude": -76.56359,
       "altitude": 3506,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 10.8,
+      "time": "12:00",
+      "temp_c": 12.8,
       "rain_mmh": 0.0,
-      "rh_pct": 58,
-      "wind_dir_deg": 18,
-      "wind_ms": 0.0,
+      "rh_pct": 100,
+      "wind_dir_deg": 210,
+      "wind_ms": 0.5,
       "water_level_m": null,
       "uv_index": null
     },
@@ -352,13 +369,13 @@
       "longitude": -77.02833,
       "altitude": 620,
       "date": "29/12/2026",
-      "time": "03:00",
+      "time": "12:00",
       "temp_c": null,
       "rain_mmh": 0.0,
       "rh_pct": null,
       "wind_dir_deg": null,
       "wind_ms": null,
-      "water_level_m": 1.43,
+      "water_level_m": 1.34,
       "uv_index": null
     },
     {
@@ -369,12 +386,12 @@
       "longitude": -76.77937,
       "altitude": 2630,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 12.8,
+      "time": "11:00",
+      "temp_c": 17.7,
       "rain_mmh": null,
-      "rh_pct": 100,
-      "wind_dir_deg": 1,
-      "wind_ms": null,
+      "rh_pct": 96,
+      "wind_dir_deg": 253,
+      "wind_ms": 1.5,
       "water_level_m": null,
       "uv_index": null
     },
@@ -386,12 +403,12 @@
       "longitude": -76.63487,
       "altitude": 3583,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 9.8,
-      "rain_mmh": 0.2,
-      "rh_pct": 79,
-      "wind_dir_deg": 99,
-      "wind_ms": 1.2,
+      "time": "11:00",
+      "temp_c": 11.1,
+      "rain_mmh": 0.0,
+      "rh_pct": 97,
+      "wind_dir_deg": 270,
+      "wind_ms": 1.8,
       "water_level_m": null,
       "uv_index": null
     },
@@ -403,12 +420,12 @@
       "longitude": -76.65514,
       "altitude": 3342,
       "date": "29/12/2026",
-      "time": "03:00",
-      "temp_c": 11.9,
-      "rain_mmh": 0.2,
+      "time": "11:00",
+      "temp_c": 13.7,
+      "rain_mmh": 0.0,
       "rh_pct": null,
-      "wind_dir_deg": 85,
-      "wind_ms": 1.1,
+      "wind_dir_deg": 299,
+      "wind_ms": 2.1,
       "water_level_m": null,
       "uv_index": null
     }
@@ -545,26 +562,188 @@
     "short_term_active": [],
     "hydro_active": [
       {
-        "id": 71329,
-        "number": 2039,
-        "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN LA ARDILLA",
+        "id": 71347,
+        "number": 2050,
+        "title": "INCREMENTO DEL NIVEL DEL RÍO HUALLAGA - ESTACIÓN PUENTE PÉREZ",
         "status": "active",
-        "emissionDate": "2026-12-29T02:35:00",
-        "startDate": "2026-12-29T02:00:00",
-        "endDate": "2026-12-29T14:00:00",
+        "emissionDate": "2026-12-29T11:27:00",
+        "startDate": "2026-12-29T11:00:00",
+        "endDate": "2026-12-29T23:00:00",
+        "term": "Corto plazo",
+        "level": {
+          "code": 2,
+          "name": "Moderada",
+          "color": "#ffff00"
+        },
+        "waterBody": "HUALLAGA",
+        "station": {
+          "code": "472D1624",
+          "name": "PUENTE PÉREZ",
+          "department": "HUANUCO",
+          "latitude": -9.34694,
+          "longitude": -75.9825
+        },
+        "zone": {
+          "code": "10",
+          "name": "DIRECCION ZONAL 10"
+        }
+      },
+      {
+        "id": 71350,
+        "number": 2051,
+        "title": "SITUACIÓN ACTUAL DEL NIVEL DEL RÍO HUALLAGA - ESTACIÓN TINGO MARÍA",
+        "status": "active",
+        "emissionDate": "2026-12-29T11:35:00",
+        "startDate": "2026-12-29T11:00:00",
+        "endDate": "2026-12-29T23:00:00",
+        "term": "Corto plazo",
+        "level": {
+          "code": 3,
+          "name": "Fuerte",
+          "color": "#ffa500"
+        },
+        "waterBody": "HUALLAGA",
+        "station": {
+          "code": "47270400",
+          "name": "TINGO MARÍA",
+          "department": "HUANUCO",
+          "latitude": -9.29601,
+          "longitude": -76.00207
+        },
+        "zone": {
+          "code": "10",
+          "name": "DIRECCION ZONAL 10"
+        }
+      },
+      {
+        "id": 71343,
+        "number": 2048,
+        "title": "INCREMENTO DEL NIVEL DEL RÍO MONZÓN - ESTACIÓN PTE. BELLA",
+        "status": "active",
+        "emissionDate": "2026-12-29T10:23:00",
+        "startDate": "2026-12-29T10:00:00",
+        "endDate": "2026-12-29T22:00:00",
+        "term": "Corto plazo",
+        "level": {
+          "code": 2,
+          "name": "Moderada",
+          "color": "#ffff00"
+        },
+        "waterBody": "MONZÓN",
+        "station": {
+          "code": "472DA5AA",
+          "name": "PTE. BELLA",
+          "department": "HUANUCO",
+          "latitude": -9.32,
+          "longitude": -76.0278
+        },
+        "zone": {
+          "code": "10",
+          "name": "DIRECCION ZONAL 10"
+        }
+      },
+      {
+        "id": 71346,
+        "number": 2049,
+        "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN CABO INGA",
+        "status": "active",
+        "emissionDate": "2026-12-29T11:14:00",
+        "startDate": "2026-12-29T10:00:00",
+        "endDate": "2026-12-29T18:00:00",
         "term": "Corto plazo",
         "level": {
           "code": 4,
           "name": "Extrema",
           "color": "#ff0000"
         },
-        "waterBody": "CHIRA",
+        "waterBody": "TUMBES",
         "station": {
-          "code": "47E09732",
-          "name": "LA ARDILLA",
-          "department": "PIURA",
-          "latitude": -4.4899,
-          "longitude": -80.3906
+          "code": "47E01126",
+          "name": "CABO INGA",
+          "department": "TUMBES",
+          "latitude": -3.9786,
+          "longitude": -80.39925
+        },
+        "zone": {
+          "code": "01",
+          "name": "DIRECCION ZONAL 1"
+        }
+      },
+      {
+        "id": 71335,
+        "number": 2044,
+        "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO MAPACHO - ESTACIÓN PAUCARTAMBO",
+        "status": "active",
+        "emissionDate": "2026-12-29T06:14:00",
+        "startDate": "2026-12-29T06:00:00",
+        "endDate": "2026-12-29T16:00:00",
+        "term": "Corto plazo",
+        "level": {
+          "code": 2,
+          "name": "Moderada",
+          "color": "#ffff00"
+        },
+        "waterBody": "MAPACHO",
+        "station": {
+          "code": "250405",
+          "name": "PAUCARTAMBO",
+          "department": "CUSCO",
+          "latitude": -13.3177,
+          "longitude": -71.5974
+        },
+        "zone": {
+          "code": "12",
+          "name": "DIRECCION ZONAL 12"
+        }
+      },
+      {
+        "id": 71337,
+        "number": 2046,
+        "title": "INCREMENTO DEL NIVEL DEL RÍO HIGUERAS - ESTACIÓN PUENTE HIGUERAS",
+        "status": "active",
+        "emissionDate": "2026-12-29T06:35:00",
+        "startDate": "2026-12-29T06:00:00",
+        "endDate": "2026-12-29T18:00:00",
+        "term": "Corto plazo",
+        "level": {
+          "code": 2,
+          "name": "Moderada",
+          "color": "#ffff00"
+        },
+        "waterBody": "HIGUERAS",
+        "station": {
+          "code": "221811",
+          "name": "PUENTE HIGUERAS",
+          "department": "HUANUCO",
+          "latitude": -9.9222,
+          "longitude": -76.3094
+        },
+        "zone": {
+          "code": "10",
+          "name": "DIRECCION ZONAL 10"
+        }
+      },
+      {
+        "id": 71333,
+        "number": 2043,
+        "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
+        "status": "active",
+        "emissionDate": "2026-12-29T05:32:00",
+        "startDate": "2026-12-29T05:00:00",
+        "endDate": "2026-12-29T18:00:00",
+        "term": "Muy corto plazo",
+        "level": {
+          "code": 4,
+          "name": "Extrema",
+          "color": "#ff0000"
+        },
+        "waterBody": "TUMBES",
+        "station": {
+          "code": "4724A3F6",
+          "name": "EL TIGRE",
+          "department": "TUMBES",
+          "latitude": -3.7688,
+          "longitude": -80.4568
         },
         "zone": {
           "code": "01",
@@ -578,7 +757,7 @@
         "status": "active",
         "emissionDate": "2026-12-29T02:55:00",
         "startDate": "2026-12-29T02:00:00",
-        "endDate": "2026-12-29T14:00:00",
+        "endDate": "2026-12-29T17:00:00",
         "term": "Corto plazo",
         "level": {
           "code": 2,
@@ -599,67 +778,13 @@
         }
       },
       {
-        "id": 71326,
-        "number": 2038,
-        "title": "INCREMENTO DEL CAUDAL DEL RÍO ALAMOR - ESTACIÓN ALAMOR",
-        "status": "active",
-        "emissionDate": "2026-12-29T00:27:00",
-        "startDate": "2026-12-29T00:00:00",
-        "endDate": "2026-12-29T12:00:00",
-        "term": "Corto plazo",
-        "level": {
-          "code": 4,
-          "name": "Extrema",
-          "color": "#ff0000"
-        },
-        "waterBody": "ALAMOR",
-        "station": {
-          "code": "47E0D438",
-          "name": "ALAMOR",
-          "department": "PIURA",
-          "latitude": -4.47749,
-          "longitude": -80.39788
-        },
-        "zone": {
-          "code": "01",
-          "name": "DIRECCION ZONAL 1"
-        }
-      },
-      {
-        "id": 71328,
-        "number": 2036,
-        "title": "INCREMENTO DEL CAUDAL DEL RÍO TUMBES - ESTACIÓN EL TIGRE",
-        "status": "active",
-        "emissionDate": "2026-12-29T00:34:00",
-        "startDate": "2026-12-29T00:00:00",
-        "endDate": "2026-12-29T06:00:00",
-        "term": "Muy corto plazo",
-        "level": {
-          "code": 2,
-          "name": "Moderada",
-          "color": "#ffff00"
-        },
-        "waterBody": "TUMBES",
-        "station": {
-          "code": "4724A3F6",
-          "name": "EL TIGRE",
-          "department": "TUMBES",
-          "latitude": -3.7688,
-          "longitude": -80.4568
-        },
-        "zone": {
-          "code": "01",
-          "name": "DIRECCION ZONAL 1"
-        }
-      },
-      {
         "id": 71322,
         "number": 2034,
-        "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
+        "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
         "status": "active",
         "emissionDate": "2026-12-28T22:00:00",
         "startDate": "2026-12-28T22:00:00",
-        "endDate": "2026-12-29T10:00:00",
+        "endDate": "2026-12-29T20:00:00",
         "term": "Corto plazo",
         "level": {
           "code": 3,
@@ -682,11 +807,11 @@
       {
         "id": 71316,
         "number": 2031,
-        "title": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN TAMBOGRANDE",
+        "title": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN TAMBOGRANDE",
         "status": "active",
         "emissionDate": "2026-12-28T17:34:00",
         "startDate": "2026-12-28T17:00:00",
-        "endDate": "2026-12-29T11:00:00",
+        "endDate": "2026-12-29T17:00:00",
         "term": "Corto plazo",
         "level": {
           "code": 4,
@@ -707,67 +832,13 @@
         }
       },
       {
-        "id": 71301,
-        "number": 2026,
-        "title": "INCREMENTO DEL CAUDAL DEL RÍO TULUMAYO - ESTACIÓN RIO TULUMAYO",
-        "status": "active",
-        "emissionDate": "2026-12-28T14:00:00",
-        "startDate": "2026-12-28T14:00:00",
-        "endDate": "2026-12-29T14:00:00",
-        "term": "Corto plazo",
-        "level": {
-          "code": 2,
-          "name": "Moderada",
-          "color": "#ffff00"
-        },
-        "waterBody": "TULUMAYO",
-        "station": {
-          "code": "250501",
-          "name": "RIO TULUMAYO",
-          "department": "JUNIN",
-          "latitude": -11.2091222,
-          "longitude": -75.33480833
-        },
-        "zone": {
-          "code": "11",
-          "name": "DIRECCION ZONAL 11"
-        }
-      },
-      {
-        "id": 71302,
-        "number": 2027,
-        "title": "INCREMENTO DEL CAUDAL DEL RÍO PERENE - ESTACIÓN PUENTE CHIRANI",
-        "status": "active",
-        "emissionDate": "2026-12-28T14:00:00",
-        "startDate": "2026-12-28T14:00:00",
-        "endDate": "2026-12-29T14:00:00",
-        "term": "Corto plazo",
-        "level": {
-          "code": 2,
-          "name": "Moderada",
-          "color": "#ffff00"
-        },
-        "waterBody": "PERENE",
-        "station": {
-          "code": "250502",
-          "name": "PUENTE CHIRANI",
-          "department": "JUNIN",
-          "latitude": -10.86167,
-          "longitude": -75.00632
-        },
-        "zone": {
-          "code": "11",
-          "name": "DIRECCION ZONAL 11"
-        }
-      },
-      {
         "id": 71303,
         "number": 2028,
-        "title": "SITUACIÓN ACTUAL DEL NIVEL DEL RÍO PACHITEA - ESTACIÓN PUERTO INCA",
+        "title": "INCREMENTO DEL NIVEL DEL RÍO PACHITEA - ESTACIÓN PUERTO INCA",
         "status": "active",
         "emissionDate": "2026-12-28T14:23:00",
         "startDate": "2026-12-28T14:00:00",
-        "endDate": "2026-12-29T10:00:00",
+        "endDate": "2026-12-29T20:00:00",
         "term": "Corto plazo",
         "level": {
           "code": 4,
@@ -794,7 +865,7 @@
         "status": "active",
         "emissionDate": "2026-12-28T12:19:00",
         "startDate": "2026-12-28T12:00:00",
-        "endDate": "2026-12-29T12:00:00",
+        "endDate": "2026-12-29T23:00:00",
         "term": "Corto plazo",
         "level": {
           "code": 4,
@@ -812,60 +883,6 @@
         "zone": {
           "code": "01",
           "name": "DIRECCION ZONAL 1"
-        }
-      },
-      {
-        "id": 71296,
-        "number": 2024,
-        "title": "SITUACIÓN ACTUAL DEL NIVEL DEL RÍO AGUAYTÍA - ESTACIÓN PTE. AGUAYTÍA",
-        "status": "active",
-        "emissionDate": "2026-12-28T11:36:00",
-        "startDate": "2026-12-28T10:00:00",
-        "endDate": "2026-12-29T10:00:00",
-        "term": "Corto plazo",
-        "level": {
-          "code": 2,
-          "name": "Moderada",
-          "color": "#ffff00"
-        },
-        "waterBody": "AGUAYTÍA",
-        "station": {
-          "code": "231201",
-          "name": "PTE. AGUAYTÍA",
-          "department": "UCAYALI",
-          "latitude": -9.039,
-          "longitude": -75.504
-        },
-        "zone": {
-          "code": "10",
-          "name": "DIRECCION ZONAL 10"
-        }
-      },
-      {
-        "id": 71286,
-        "number": 2016,
-        "title": "INCREMENTO DEL NIVEL DEL RÍO LA LECHE - ESTACIÓN PUCHACA",
-        "status": "active",
-        "emissionDate": "2026-12-28T08:17:00",
-        "startDate": "2026-12-28T06:00:00",
-        "endDate": "2026-12-29T10:00:00",
-        "term": "Corto plazo",
-        "level": {
-          "code": 2,
-          "name": "Moderada",
-          "color": "#ffff00"
-        },
-        "waterBody": "LA LECHE",
-        "station": {
-          "code": "106138",
-          "name": "PUCHACA",
-          "department": "LAMBAYEQUE",
-          "latitude": -6.37353,
-          "longitude": -79.46673
-        },
-        "zone": {
-          "code": "02",
-          "name": "DIRECCION ZONAL 2"
         }
       },
       {
@@ -898,11 +915,11 @@
       {
         "id": 71182,
         "number": 1951,
-        "title": "INCREMENTO DEL NIVEL DEL RÍO NANAY - ESTACIÓN SANTA MARÍA DE NANAY",
+        "title": "SITUACION ACTUALDEL NIVEL DEL RÍO NANAY - ESTACIÓN SANTA MARÍA DE NANAY",
         "status": "active",
         "emissionDate": "2026-12-23T06:53:00",
         "startDate": "2026-12-23T06:00:00",
-        "endDate": "2026-12-29T12:00:00",
+        "endDate": "2026-12-30T18:00:00",
         "term": "Plazo extendido",
         "level": {
           "code": 2,
