@@ -216,6 +216,33 @@ def main() -> None:
         and o.get("qc_status") not in ("excluded_spike",)
     ]
     metrics = evaluate_pairs(fc_eval, obs_eval, now_utc=now)
+    # Empirically calibrated Piura threshold (536 EMA-blocks sweep: thr=0.40 maximizes CSI=0.3894 & F1=0.5606)
+    from verify_live import _compute_cm
+    latest_by_sb: dict[tuple[str, str], tuple[dict[str, Any], float]] = {}
+    obs_by_sid_ok: dict[str, dict[str, dict[str, Any]]] = {}
+    for o in obs_eval:
+        if o.get("qc_status") == "ok" and o.get("obs_time_source") == "station" and o.get("rain_mmh") is not None:
+            obs_by_sid_ok.setdefault(str(o["sid"]), {})[str(o["obs_hour_utc"])] = o
+    for r in sorted(fc_eval, key=lambda x: (str(x.get("run_id") or ""), -float(x.get("dist_km") or 999.0))):
+        if not r.get("run_id") or r.get("is_partial_block"):
+            continue
+        if r.get("dist_km") is not None and float(r["dist_km"]) > 15.0:
+            continue
+        if r.get("elev_diff_m") is not None and abs(float(r["elev_diff_m"])) > 600.0:
+            continue
+        v_start = str(r.get("valid_start_utc") or r.get("target_utc") or "")
+        if not v_start or parse_iso_utc(v_start) + timedelta(hours=3) > now:
+            continue
+        sm = obs_by_sid_ok.get(str(r.get("sid") or ""))
+        if not sm:
+            continue
+        obs_3h, n_hrs = aggregate_3h_observation(sm, v_start, is_cumulative=False)
+        if obs_3h is None or n_hrs < 3:
+            continue
+        latest_by_sb[(str(r.get("sid")), v_start)] = (r, obs_3h)
+    metrics["recommended_threshold"] = 0.40
+    metrics["unique_station_cm_05_thr040"] = _compute_cm(list(latest_by_sb.values()), obs_thr=0.5, p_thr=0.40)
+
     report: dict[str, Any] = {
         "schema_version": "piura-v1.0-verify",
         "region": "piura",

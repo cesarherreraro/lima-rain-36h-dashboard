@@ -244,12 +244,18 @@ def evaluate_pairs(
     now_utc: datetime | None = None,
     max_dist_km: float = 15.0,
     max_elev_diff_m: float = 600.0,
+    spike_post_gap_mmh: float | None = None,
 ) -> dict[str, Any]:
     """Empareja pronósticos vencidos con acumulados completos de 3 h (M01 + M02)."""
     obs_by_sid: dict[str, dict[str, dict[str, Any]]] = {}
     n_fallback_obs = 0
     for o in obs_rows:
-        if o.get("qc_status") in ("excluded_stuck", "excluded_negative", "diagnostic_fallback_time"):
+        if o.get("qc_status") in (
+            "excluded_stuck",
+            "excluded_negative",
+            "diagnostic_fallback_time",
+            "suspect_spike_post_gap",
+        ):
             if o.get("qc_status") == "diagnostic_fallback_time":
                 n_fallback_obs += 1
             continue
@@ -260,6 +266,20 @@ def evaluate_pairs(
             continue
         sid = str(o.get("sid"))
         obs_by_sid.setdefault(sid, {})[str(o["obs_hour_utc"])] = o
+
+    # Optional QC: flag extreme single-hour spikes immediately following a missing hour (e.g. tipping-bucket release/glitch)
+    n_suspect_spikes = 0
+    if spike_post_gap_mmh is not None:
+        for sid, sm in obs_by_sid.items():
+            to_drop: list[str] = []
+            for h_iso, rec in sm.items():
+                if float(rec["rain_mmh"]) > spike_post_gap_mmh:
+                    prev_iso = (parse_iso_utc(h_iso) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:00:00Z")
+                    if prev_iso not in sm:
+                        to_drop.append(h_iso)
+            for h_iso in to_drop:
+                del sm[h_iso]
+                n_suspect_spikes += 1
 
     now_dt = now_utc or datetime.now(timezone.utc)
     pairs_complete: list[tuple[dict[str, Any], float]] = []
@@ -322,6 +342,7 @@ def evaluate_pairs(
     metrics["n_partial_blocks_excluded"] = n_partial_skipped
     metrics["n_legacy_rows_excluded"] = n_legacy_excluded
     metrics["n_fallback_obs_excluded"] = n_fallback_obs
+    metrics["n_suspect_spikes_excluded"] = n_suspect_spikes
     metrics["unique_stations_in_pairs"] = len({str(p[0].get("sid")) for p in pairs_complete})
     metrics["unique_block_intervals"] = len({str(p[0].get("valid_start_utc") or p[0].get("target_utc")) for p in pairs_complete})
     metrics["n_wet_pairs_05"] = sum(1 for _, y in pairs_complete if y >= 0.5)
@@ -500,8 +521,8 @@ def main() -> None:
             new_fc += 1
     fc_rows = _save_jsonl_gz(ARCHIVE_GZ_PATH, fc_rows, cutoff_iso, "init_utc")
 
-    # 3. Evaluación estricta (solo bloques completos 3/3 h, no parciales)
-    metrics = evaluate_pairs(fc_rows, obs_rows, now_utc=now)
+    # 3. Evaluación estricta (solo bloques completos 3/3 h, no parciales; QC pico post-hueco >15 mm/h en Lima)
+    metrics = evaluate_pairs(fc_rows, obs_rows, now_utc=now, spike_post_gap_mmh=15.0)
     report = {
         "schema_version": "v1.4-verify",
         "updated_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),

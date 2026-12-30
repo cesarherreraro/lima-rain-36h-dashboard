@@ -30,20 +30,21 @@ jobs:
       - name: Install minimal GOES-19 dependencies
         run: pip install netCDF4 numpy requests
 
-      - name: Run GOES-19 C13 (IR) + C09 (WV) 10m motion tracker
+      - name: Run GOES-19 C13 (IR) + C09 (WV) 10m motion trackers (Lima + Piura)
         run: |
           mkdir -p outputs
           python -u src/goes19_live.py
+          python -u src/goes19_piura.py
 
       - name: Commit and push updated GOES-19 files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add outputs/goes19_live_lima.json outputs/goes19_grid_lima.json
+          git add outputs/goes19_live_lima.json outputs/goes19_grid_lima.json outputs/goes19_live_piura.json outputs/goes19_grid_piura.json
           if git diff --cached --quiet; then
             echo "Sin escaneo GOES-19 nuevo"
           else
-            git commit -m "Auto-update GOES-19 10m multiband (C13+C09) $(date -u +'%Y-%m-%d %H:%MZ')"
+            git commit -m "Auto-update GOES-19 10m multiband (Lima + Piura) $(date -u +'%Y-%m-%d %H:%MZ')"
             git pull --rebase --autostash -X ours origin main || git rebase --abort
             git push
           fi
